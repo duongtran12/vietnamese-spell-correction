@@ -152,6 +152,8 @@ def generate_noisy_tokens(
         return NoisyTokens(noisy_tokens, [])
 
     error_count = min(max_errors, len(eligible))
+    if error_count > 1:
+        error_count = rng.randint(1, error_count)
     selected_indices = sorted(rng.sample(eligible, error_count))
     events: list[NoiseEvent] = []
     for token_index in selected_indices:

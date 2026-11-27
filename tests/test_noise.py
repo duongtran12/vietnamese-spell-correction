@@ -43,3 +43,22 @@ def test_noise_skips_tokens_incompatible_with_requested_operation() -> None:
     assert result.tokens == ["NLP"]
     assert result.events == []
 
+
+def test_multi_error_noise_varies_count_and_remains_reproducible() -> None:
+    tokens = ["hôm", "nay", "trời", "đẹp", "quá"]
+    outputs = [
+        generate_noisy_tokens(
+            tokens, seed=seed, sentence_error_probability=1.0, max_errors=2
+        )
+        for seed in range(20)
+    ]
+
+    assert {len(output.events) for output in outputs} == {1, 2}
+    assert outputs == [
+        generate_noisy_tokens(
+            tokens, seed=seed, sentence_error_probability=1.0, max_errors=2
+        )
+        for seed in range(20)
+    ]
+    assert all(len({event.token_index for event in output.events}) == len(output.events) for output in outputs)
+
