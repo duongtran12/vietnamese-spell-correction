@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -19,11 +20,12 @@ from src.inference import SpellingCorrectionPipeline
 
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_DETECTOR = ROOT / "artifacts/viwiki-20261101-smoke-dedup-detector.pt"
+DEFAULT_DETECTOR = ROOT / "artifacts/viwiki-20261101-expanded-2000-detector.pt"
 DEFAULT_VOCABULARY = (
-    ROOT / "data/processed/viwiki-20261101-smoke-dedup/vocabulary.json"
+    ROOT / "data/processed/viwiki-20261101-expanded-2000/vocabulary.json"
 )
-DEFAULT_TRIGRAM = ROOT / "artifacts/viwiki-20261101-smoke-dedup-trigram.json"
+DEFAULT_TRIGRAM = ROOT / "artifacts/viwiki-20261101-expanded-2000-trigram.json"
+DEFAULT_REPORT = ROOT / "reports/viwiki-20261101-expanded-2000-end-to-end-validation.json"
 DEFAULT_EXAMPLE = "Hộm nay tôi đi hộc xử lý ngôn ngử tự nhiên."
 
 
@@ -103,10 +105,16 @@ def main() -> None:
         vocabulary_path = st.text_input("Vocabulary", str(DEFAULT_VOCABULARY))
         trigram_path = st.text_input("Trigram model", str(DEFAULT_TRIGRAM))
         st.divider()
-        st.metric("Validation Correction F1", "47,79%")
-        st.metric("Sentence Accuracy", "55,56%")
-        st.metric("False Correction Rate", "0,58%")
-        st.caption("Kết quả smoke validation; chưa phải kết quả test cuối.")
+        selected_paths = (Path(detector_path), Path(vocabulary_path), Path(trigram_path))
+        if selected_paths == (DEFAULT_DETECTOR, DEFAULT_VOCABULARY, DEFAULT_TRIGRAM):
+            with DEFAULT_REPORT.open("r", encoding="utf-8") as handle:
+                validation = json.load(handle)
+            st.metric("Validation Correction F1", f"{validation['correction']['f1']:.2%}")
+            st.metric("Sentence Accuracy", f"{validation['sentence_accuracy']:.2%}")
+            st.metric("False Correction Rate", f"{validation['false_correction_rate']:.2%}")
+            st.caption("Kết quả validation expanded-2000; chưa phải kết quả test cuối.")
+        else:
+            st.caption("Artifact tùy chọn: không có chỉ số validation tương ứng.")
 
     example = st.selectbox(
         "Câu ví dụ",
