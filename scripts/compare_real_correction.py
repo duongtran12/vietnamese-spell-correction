@@ -23,6 +23,8 @@ def main() -> None:
     parser.add_argument("--sample-size", type=int, default=100)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--compare-rescue", action="store_true")
+    parser.add_argument("--rare-margin-grid", default="2.0")
     args = parser.parse_args()
     base = "viwiki-20261101-expanded-2000"
     pipeline = SpellingCorrectionPipeline.from_artifacts(
@@ -50,12 +52,24 @@ def main() -> None:
     ):
         records = read_jsonl(path)
         sample = random.Random(args.seed).sample(records, args.sample_size)
-        for name, detector, threshold in (
-            ("base", original_detector, 0.5),
-            ("adapted", adapted_detector, 0.9),
-        ):
+        margins = [float(value) for value in args.rare_margin_grid.split(",")]
+        variants = (
+            [("adapted", adapted_detector, 0.9, None)]
+            + [(f"adapted_rescue_{margin:g}", adapted_detector, 0.9, margin)
+               for margin in margins]
+            if args.compare_rescue
+            else [("base", original_detector, 0.5, None),
+                  ("adapted", adapted_detector, 0.9, None)]
+        )
+        for name, detector, threshold, rare_margin in variants:
             pipeline.detector = detector
             pipeline.detector_threshold = threshold
+            pipeline.rare_token_recheck_confidence = (
+                0.25 if rare_margin is not None else None
+            )
+            pipeline.rare_token_max_frequency = 10
+            pipeline.rare_token_rank_margin = rare_margin or 2.0
+            pipeline.rare_candidate_min_frequency = 20
             metrics = evaluate_end_to_end(pipeline, sample)
             result = {"corpus": corpus, "model": name,
                       "threshold": threshold, "metrics": metrics}

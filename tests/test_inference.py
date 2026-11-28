@@ -64,6 +64,21 @@ def test_pipeline_keeps_token_when_rank_margin_is_too_small() -> None:
     assert result.decisions[0].suggestions
 
 
+def test_rare_token_recheck_requires_strong_candidate_evidence() -> None:
+    pipeline = _pipeline()
+    pipeline.detector_threshold = 0.99999
+    assert pipeline.correct_text("tôi đi họ.").corrected_text == "tôi đi họ."
+
+    pipeline.rare_token_recheck_confidence = 0.5
+    pipeline.rare_token_max_frequency = 10
+    pipeline.rare_candidate_min_frequency = 1
+    pipeline.rare_token_rank_margin = 0.0
+    assert pipeline.correct_text("tôi đi họ.").corrected_text == "tôi đi học."
+
+    pipeline.rare_token_rank_margin = 100.0
+    assert pipeline.correct_text("tôi đi họ.").corrected_text == "tôi đi họ."
+
+
 def test_pipeline_can_keep_a_correct_oov_token() -> None:
     vocabulary = {"<PAD>": 0, "<UNK>": 1, "tôi": 2, "đi": 3}
     language_model = TrigramLanguageModel().fit([["ta", "đi"], ["tại", "đây"]])

@@ -67,6 +67,10 @@ class SpellingCorrectionPipeline:
         diacritic_rank_margin: float = 0.5,
         title_case_diacritic_rank_margin: float = 0.5,
         keep_original_bonus: float = 0.75,
+        rare_token_recheck_confidence: float | None = None,
+        rare_token_max_frequency: int = 10,
+        rare_token_rank_margin: float = 2.0,
+        rare_candidate_min_frequency: int = 20,
         candidate_pool_size: int = 5,
         top_k_suggestions: int = 3,
         device: torch.device | None = None,
@@ -81,6 +85,12 @@ class SpellingCorrectionPipeline:
             raise ValueError("title-case diacritic rank margin must be non-negative")
         if keep_original_bonus < 0:
             raise ValueError("keep_original_bonus must be non-negative")
+        if rare_token_recheck_confidence is not None and not 0.0 <= rare_token_recheck_confidence <= 1.0:
+            raise ValueError("rare token confidence must be between 0 and 1")
+        if rare_token_max_frequency < 0 or rare_candidate_min_frequency < 1:
+            raise ValueError("rare token frequency bounds must be valid")
+        if rare_token_rank_margin < 0:
+            raise ValueError("rare token rank margin must be non-negative")
         if candidate_pool_size < 1 or top_k_suggestions < 1:
             raise ValueError("candidate and suggestion sizes must be positive")
         if top_k_suggestions > candidate_pool_size:
@@ -97,6 +107,10 @@ class SpellingCorrectionPipeline:
         self.diacritic_rank_margin = diacritic_rank_margin
         self.title_case_diacritic_rank_margin = title_case_diacritic_rank_margin
         self.keep_original_bonus = keep_original_bonus
+        self.rare_token_recheck_confidence = rare_token_recheck_confidence
+        self.rare_token_max_frequency = rare_token_max_frequency
+        self.rare_token_rank_margin = rare_token_rank_margin
+        self.rare_candidate_min_frequency = rare_candidate_min_frequency
         self.candidate_pool_size = candidate_pool_size
         self.top_k_suggestions = top_k_suggestions
         self.device = device or torch.device("cpu")
@@ -124,9 +138,20 @@ class SpellingCorrectionPipeline:
         decisions: list[TokenDecision] = []
 
         for token_index, confidence in enumerate(probabilities):
-            if confidence < self.detector_threshold:
-                continue
             original_token = original_tokens[token_index]
+            original_frequency = self.candidate_generator.frequencies.get(
+                original_token,
+                self.candidate_generator.frequencies.get(original_token.casefold(), 0),
+            )
+            rare_recheck = (
+                self.rare_token_recheck_confidence is not None
+                and confidence >= self.rare_token_recheck_confidence
+                and confidence < self.detector_threshold
+                and original_token.isalpha()
+                and original_frequency <= self.rare_token_max_frequency
+            )
+            if confidence < self.detector_threshold and not rare_recheck:
+                continue
             candidates = self._candidate_pool(original_token)
             ranked_candidates = self.ranker.rank(
                 corrected_tokens,
@@ -169,12 +194,25 @@ class SpellingCorrectionPipeline:
                         required_margin,
                         self.title_case_diacritic_rank_margin,
                     )
+                if rare_recheck:
+                    required_margin = max(required_margin, self.rare_token_rank_margin)
                 has_sufficient_margin = (
                     rank_margin is None or rank_margin >= required_margin
                 )
-                if has_sufficient_margin:
+                if rare_recheck:
+                    has_sufficient_margin = (
+                        rank_margin is not None and rank_margin >= required_margin
+                    )
+                candidate_is_common_enough = (
+                    not rare_recheck
+                    or suggestions[0].frequency >= self.rare_candidate_min_frequency
+                )
+                if has_sufficient_margin and candidate_is_common_enough:
                     applied_token = suggestions[0].token
                     corrected_tokens[token_index] = applied_token
+
+            if rare_recheck and applied_token == original_token:
+                continue
 
             decisions.append(
                 TokenDecision(
@@ -300,6 +338,10 @@ class SpellingCorrectionPipeline:
         diacritic_rank_margin: float = 0.5,
         title_case_diacritic_rank_margin: float = 0.5,
         keep_original_bonus: float = 0.75,
+        rare_token_recheck_confidence: float | None = None,
+        rare_token_max_frequency: int = 10,
+        rare_token_rank_margin: float = 2.0,
+        rare_candidate_min_frequency: int = 20,
         candidate_pool_size: int = 5,
         top_k_suggestions: int = 3,
         context_weight: float = 1.0,
@@ -361,6 +403,10 @@ class SpellingCorrectionPipeline:
             diacritic_rank_margin=diacritic_rank_margin,
             title_case_diacritic_rank_margin=title_case_diacritic_rank_margin,
             keep_original_bonus=keep_original_bonus,
+            rare_token_recheck_confidence=rare_token_recheck_confidence,
+            rare_token_max_frequency=rare_token_max_frequency,
+            rare_token_rank_margin=rare_token_rank_margin,
+            rare_candidate_min_frequency=rare_candidate_min_frequency,
             candidate_pool_size=candidate_pool_size,
             top_k_suggestions=top_k_suggestions,
             device=device,

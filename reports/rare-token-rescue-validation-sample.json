@@ -1,0 +1,118 @@
+{
+  "seed": 73,
+  "sample_size_per_corpus": 200,
+  "comparisons": [
+    {
+      "corpus": "vsec",
+      "model": "adapted",
+      "threshold": 0.9,
+      "metrics": {
+        "sentences": 200,
+        "error_tokens": 233,
+        "detection": {
+          "true_positive": 105,
+          "false_positive": 77,
+          "false_negative": 128,
+          "precision": 0.5769230769230769,
+          "recall": 0.45064377682403434,
+          "f1": 0.5060240963855421
+        },
+        "correction": {
+          "correct_changes": 55,
+          "all_changes": 93,
+          "precision": 0.5913978494623656,
+          "recall": 0.23605150214592274,
+          "f1": 0.3374233128834356,
+          "accuracy_at_1": 0.23605150214592274,
+          "accuracy_at_3": 0.26609442060085836
+        },
+        "sentence_accuracy": 0.215,
+        "false_correction_rate": 0.003418272218769422
+      }
+    },
+    {
+      "corpus": "vsec",
+      "model": "adapted_rescue_3.3",
+      "threshold": 0.9,
+      "metrics": {
+        "sentences": 200,
+        "error_tokens": 233,
+        "detection": {
+          "true_positive": 114,
+          "false_positive": 79,
+          "false_negative": 119,
+          "precision": 0.5906735751295337,
+          "recall": 0.4892703862660944,
+          "f1": 0.5352112676056339
+        },
+        "correction": {
+          "correct_changes": 64,
+          "all_changes": 104,
+          "precision": 0.6153846153846154,
+          "recall": 0.27467811158798283,
+          "f1": 0.3798219584569733,
+          "accuracy_at_1": 0.27467811158798283,
+          "accuracy_at_3": 0.30472103004291845
+        },
+        "sentence_accuracy": 0.24,
+        "false_correction_rate": 0.0037290242386575512
+      }
+    },
+    {
+      "corpus": "wiki",
+      "model": "adapted",
+      "threshold": 0.9,
+      "metrics": {
+        "sentences": 200,
+        "error_tokens": 127,
+        "detection": {
+          "true_positive": 108,
+          "false_positive": 115,
+          "false_negative": 19,
+          "precision": 0.484304932735426,
+          "recall": 0.8503937007874016,
+          "f1": 0.6171428571428571
+        },
+        "correction": {
+          "correct_changes": 73,
+          "all_changes": 96,
+          "precision": 0.7604166666666666,
+          "recall": 0.5748031496062992,
+          "f1": 0.6547085201793722,
+          "accuracy_at_1": 0.5748031496062992,
+          "accuracy_at_3": 0.6850393700787402
+        },
+        "sentence_accuracy": 0.675,
+        "false_correction_rate": 0.003054989816700611
+      }
+    },
+    {
+      "corpus": "wiki",
+      "model": "adapted_rescue_3.3",
+      "threshold": 0.9,
+      "metrics": {
+        "sentences": 200,
+        "error_tokens": 127,
+        "detection": {
+          "true_positive": 109,
+          "false_positive": 118,
+          "false_negative": 18,
+          "precision": 0.4801762114537445,
+          "recall": 0.8582677165354331,
+          "f1": 0.6158192090395481
+        },
+        "correction": {
+          "correct_changes": 74,
+          "all_changes": 100,
+          "precision": 0.74,
+          "recall": 0.5826771653543307,
+          "f1": 0.6519823788546255,
+          "accuracy_at_1": 0.5826771653543307,
+          "accuracy_at_3": 0.6929133858267716
+        },
+        "sentence_accuracy": 0.67,
+        "false_correction_rate": 0.0036659877800407333
+      }
+    }
+  ]
+}

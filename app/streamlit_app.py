@@ -29,7 +29,7 @@ DEFAULT_VOCABULARY = (
 )
 DEFAULT_TRIGRAM = ROOT / "artifacts/viwiki-20261101-expanded-2000-trigram.json"
 BASE_REPORT = ROOT / "reports/viwiki-20261101-expanded-2000-end-to-end-validation.json"
-ADAPTED_REPORT = ROOT / "reports/vsec-adapted-end-to-end-validation-sample.json"
+ADAPTED_REPORT = ROOT / "reports/rare-token-rescue-validation-sample.json"
 DEFAULT_EXAMPLE = "Hộm nay tôi đi hộc xử lý ngôn ngử tự nhiên."
 
 
@@ -71,6 +71,10 @@ def load_pipeline(
             inference_config.get("title_case_diacritic_rank_margin", 0.5)
         ),
         keep_original_bonus=float(inference_config.get("keep_original_bonus", 0.75)),
+        rare_token_recheck_confidence=inference_config.get("rare_token_recheck_confidence"),
+        rare_token_max_frequency=int(inference_config.get("rare_token_max_frequency", 10)),
+        rare_token_rank_margin=float(inference_config.get("rare_token_rank_margin", 2.0)),
+        rare_candidate_min_frequency=int(inference_config.get("rare_candidate_min_frequency", 20)),
         candidate_pool_size=int(inference_config.get("candidate_pool_size", 5)),
         top_k_suggestions=int(inference_config.get("top_k_suggestions", 3)),
         context_weight=float(ranking_config.get("context_weight", 1.0)),
@@ -122,11 +126,15 @@ def main() -> None:
                 by_corpus = {
                     row["corpus"]: row["metrics"]
                     for row in validation["comparisons"]
-                    if row["model"] == "adapted"
+                    if row["model"] == "adapted_rescue_3.3"
                 }
                 st.metric("F1 sửa lỗi thật (VSEC)", f"{by_corpus['vsec']['correction']['f1']:.2%}")
                 st.metric("F1 sửa lỗi Wikipedia", f"{by_corpus['wiki']['correction']['f1']:.2%}")
-                st.caption("Mỗi tập: 200 câu validation; chưa phải test cuối.")
+                st.caption(
+                    "Mỗi tập: 200 câu validation; chưa phải test cuối. "
+                    "Kiểm tra từ hiếm tăng F1 VSEC nhưng giảm nhẹ F1 Wikipedia "
+                    "và tăng sửa nhầm."
+                )
             else:
                 with BASE_REPORT.open("r", encoding="utf-8") as handle:
                     validation = json.load(handle)

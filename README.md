@@ -759,6 +759,9 @@ Nếu artifact nằm ở vị trí khác, có thể thay đường dẫn trong t
 Nguồn VSEC và cách tái tạo checkpoint nằm trong
 `reports/VSEC_ADAPTATION_20261128.md`. Chỉ số VSEC trong giao diện được đo trên
 mẫu 200 câu validation, chưa phải test cuối.
+`reports/RARE_TOKEN_RESCUE_20261128.md` ghi thêm cơ chế kiểm tra từ hiếm,
+giúp sửa toàn bộ câu ví dụ mặc định, cùng kết quả tăng trên VSEC và đánh đổi
+nhỏ về sửa nhầm trên Wikipedia.
 
 ### Mốc 14 — Baseline và ablation study
 

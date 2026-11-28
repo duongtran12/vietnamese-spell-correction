@@ -60,6 +60,10 @@ def main() -> None:
             inference_config.get("title_case_diacritic_rank_margin", 0.5)
         ),
         keep_original_bonus=float(inference_config.get("keep_original_bonus", 0.75)),
+        rare_token_recheck_confidence=inference_config.get("rare_token_recheck_confidence"),
+        rare_token_max_frequency=int(inference_config.get("rare_token_max_frequency", 10)),
+        rare_token_rank_margin=float(inference_config.get("rare_token_rank_margin", 2.0)),
+        rare_candidate_min_frequency=int(inference_config.get("rare_candidate_min_frequency", 20)),
         candidate_pool_size=int(inference_config.get("candidate_pool_size", 5)),
         top_k_suggestions=int(inference_config.get("top_k_suggestions", 3)),
         context_weight=float(ranking_config.get("context_weight", 1.0)),
