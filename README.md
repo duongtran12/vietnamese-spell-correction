@@ -742,15 +742,23 @@ Chạy từ thư mục gốc của dự án:
 streamlit run app/streamlit_app.py
 ```
 
-Mặc định demo sử dụng các artifact cục bộ sau:
+Nếu checkpoint VSEC đã được tạo, demo tự chọn bản thích nghi với lỗi gõ thật
+và dùng `configs/inference_vsec_adapted.yaml` (detector threshold 0,90).
+Nếu chưa có checkpoint này, demo dùng bản expanded-2000. Các tệp dữ liệu và
+checkpoint được Git bỏ qua; mỗi thành viên cần tạo chúng trên máy mình.
+
+Artifact cho bản thích nghi:
 
 ```text
-artifacts/viwiki-20261101-smoke-dedup-detector.pt
-data/processed/viwiki-20261101-smoke-dedup/vocabulary.json
-artifacts/viwiki-20261101-smoke-dedup-trigram.json
+artifacts/viwiki-vsec-adapted-detector.pt
+data/processed/viwiki-20261101-expanded-2000/vocabulary.json
+artifacts/viwiki-20261101-expanded-2000-trigram.json
 ```
 
 Nếu artifact nằm ở vị trí khác, có thể thay đường dẫn trong thanh bên của giao diện.
+Nguồn VSEC và cách tái tạo checkpoint nằm trong
+`reports/VSEC_ADAPTATION_20261128.md`. Chỉ số VSEC trong giao diện được đo trên
+mẫu 200 câu validation, chưa phải test cuối.
 
 ### Mốc 14 — Baseline và ablation study
 

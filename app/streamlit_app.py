@@ -20,12 +20,15 @@ from src.inference import SpellingCorrectionPipeline
 
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_DETECTOR = ROOT / "artifacts/viwiki-20261101-expanded-2000-detector.pt"
+BASE_DETECTOR = ROOT / "artifacts/viwiki-20261101-expanded-2000-detector.pt"
+ADAPTED_DETECTOR = ROOT / "artifacts/viwiki-vsec-adapted-detector.pt"
+DEFAULT_DETECTOR = ADAPTED_DETECTOR if ADAPTED_DETECTOR.is_file() else BASE_DETECTOR
 DEFAULT_VOCABULARY = (
     ROOT / "data/processed/viwiki-20261101-expanded-2000/vocabulary.json"
 )
 DEFAULT_TRIGRAM = ROOT / "artifacts/viwiki-20261101-expanded-2000-trigram.json"
-DEFAULT_REPORT = ROOT / "reports/viwiki-20261101-expanded-2000-end-to-end-validation.json"
+BASE_REPORT = ROOT / "reports/viwiki-20261101-expanded-2000-end-to-end-validation.json"
+ADAPTED_REPORT = ROOT / "reports/vsec-adapted-end-to-end-validation-sample.json"
 DEFAULT_EXAMPLE = "Hộm nay tôi đi hộc xử lý ngôn ngử tự nhiên."
 
 
@@ -45,7 +48,12 @@ def load_pipeline(
 ) -> SpellingCorrectionPipeline:
     """Load local artifacts once for the current Streamlit process."""
 
-    inference_config = _load_yaml(ROOT / "configs/inference.yaml")
+    inference_file = (
+        "configs/inference_vsec_adapted.yaml"
+        if Path(detector_path).resolve() == ADAPTED_DETECTOR.resolve()
+        else "configs/inference.yaml"
+    )
+    inference_config = _load_yaml(ROOT / inference_file)
     ranking_root = _load_yaml(ROOT / "configs/ranking.yaml")
     ranking_config = ranking_root.get("ranker", {})
     candidate_config = ranking_root.get("candidates", {})
@@ -107,12 +115,24 @@ def main() -> None:
         st.divider()
         selected_paths = (Path(detector_path), Path(vocabulary_path), Path(trigram_path))
         if selected_paths == (DEFAULT_DETECTOR, DEFAULT_VOCABULARY, DEFAULT_TRIGRAM):
-            with DEFAULT_REPORT.open("r", encoding="utf-8") as handle:
-                validation = json.load(handle)
-            st.metric("Validation Correction F1", f"{validation['correction']['f1']:.2%}")
-            st.metric("Sentence Accuracy", f"{validation['sentence_accuracy']:.2%}")
-            st.metric("False Correction Rate", f"{validation['false_correction_rate']:.2%}")
-            st.caption("Kết quả validation expanded-2000; chưa phải kết quả test cuối.")
+            if DEFAULT_DETECTOR == ADAPTED_DETECTOR:
+                with ADAPTED_REPORT.open("r", encoding="utf-8") as handle:
+                    validation = json.load(handle)
+                by_corpus = {
+                    row["corpus"]: row["metrics"]
+                    for row in validation["comparisons"]
+                    if row["model"] == "adapted"
+                }
+                st.metric("F1 sửa lỗi thật (VSEC)", f"{by_corpus['vsec']['correction']['f1']:.2%}")
+                st.metric("F1 sửa lỗi Wikipedia", f"{by_corpus['wiki']['correction']['f1']:.2%}")
+                st.caption("Mỗi tập: 200 câu validation; chưa phải test cuối.")
+            else:
+                with BASE_REPORT.open("r", encoding="utf-8") as handle:
+                    validation = json.load(handle)
+                st.metric("Validation Correction F1", f"{validation['correction']['f1']:.2%}")
+                st.metric("Sentence Accuracy", f"{validation['sentence_accuracy']:.2%}")
+                st.metric("False Correction Rate", f"{validation['false_correction_rate']:.2%}")
+                st.caption("Kết quả validation expanded-2000; chưa phải test cuối.")
         else:
             st.caption("Artifact tùy chọn: không có chỉ số validation tương ứng.")
 
