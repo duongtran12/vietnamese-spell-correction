@@ -158,7 +158,9 @@ def main() -> None:
         '<div class="vc-hero"><div class="vc-eyebrow">✦ Trợ lý tiếng Việt</div>'
         '<h1>Viết đúng, rõ ý hơn.</h1>'
         '<p>Nhập một câu tiếng Việt để xem gợi ý chính tả. '
-        'Bạn luôn có thể xem lại và chọn cách sửa phù hợp.</p></div>',
+        'Bạn luôn có thể xem lại và chọn cách sửa phù hợp.</p>'
+        '<div class="vc-hero-tags"><span>✦ Phát hiện lỗi</span>'
+        '<span>↗ Gợi ý theo ngữ cảnh</span><span>✓ Bạn quyết định</span></div></div>',
         unsafe_allow_html=True,
     )
 
@@ -187,7 +189,10 @@ def main() -> None:
         with left:
             submitted = st.button("✦  Kiểm tra chính tả", type="primary", width="stretch")
         with right:
-            st.caption("Câu của bạn được xử lý ngay trên máy này.")
+            st.markdown(
+                '<p class="vc-local-note">🔒 Câu của bạn được xử lý ngay trên máy này.</p>',
+                unsafe_allow_html=True,
+            )
 
     if submitted:
         if not text.strip():
@@ -252,7 +257,11 @@ def main() -> None:
             ),
             unsafe_allow_html=True,
         )
-    st.caption("Đỏ: đã thay từ · Vàng: nghi sai nhưng giữ nguyên. Gợi ý tự động có thể chưa đúng trong mọi ngữ cảnh.")
+    st.markdown(
+        '<p class="vc-footnote">Đỏ: đã thay từ · Vàng: nghi sai nhưng giữ nguyên. '
+        'Gợi ý tự động có thể chưa đúng trong mọi ngữ cảnh.</p>',
+        unsafe_allow_html=True,
+    )
 
     if result.decisions:
         with st.expander(f"Xem {len(result.decisions)} từ được kiểm tra"):
