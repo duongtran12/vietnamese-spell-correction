@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 import json
 from pathlib import Path
 from typing import Any
@@ -100,137 +101,189 @@ def _unique_options(original: str, suggestions: list[str]) -> list[str]:
     return options
 
 
+def _choose_example() -> None:
+    st.session_state["input_text"] = st.session_state["example_choice"]
+
+
+def _result_card(label: str, content: str, *, corrected: bool = False) -> str:
+    tone = " is-corrected" if corrected else ""
+    return (
+        f'<div class="vc-result-card{tone}">'
+        f'<div class="vc-mini-label">{html.escape(label)}</div>'
+        f'<div class="vc-result-text">{content}</div></div>'
+    )
+
+
+def _model_info() -> None:
+    with st.expander("Về mô hình và độ chính xác"):
+        if DEFAULT_DETECTOR == ADAPTED_DETECTOR and ADAPTED_REPORT.is_file():
+            with ADAPTED_REPORT.open("r", encoding="utf-8") as handle:
+                validation = json.load(handle)
+            by_corpus = {
+                row["corpus"]: row["metrics"]
+                for row in validation["comparisons"]
+                if row["model"] == "adapted_rescue_3.3"
+            }
+            first, second = st.columns(2)
+            first.metric("F1 lỗi gõ thật", f"{by_corpus['vsec']['correction']['f1']:.2%}")
+            second.metric("F1 Wikipedia", f"{by_corpus['wiki']['correction']['f1']:.2%}")
+            st.caption(
+                "Đo trên 200 câu validation mỗi nguồn, chưa phải test cuối. "
+                "Lượt kiểm tra từ hiếm giúp sửa thêm lỗi thật nhưng có thể tăng sửa nhầm."
+            )
+        elif BASE_REPORT.is_file():
+            with BASE_REPORT.open("r", encoding="utf-8") as handle:
+                validation = json.load(handle)
+            st.metric("F1 sửa lỗi Wikipedia", f"{validation['correction']['f1']:.2%}")
+            st.caption("Kết quả validation của mô hình gốc; chưa phải test cuối.")
+        st.markdown(
+            "BiLSTM tìm vị trí có thể sai, Damerau–Levenshtein tạo gợi ý "
+            "và trigram xét ngữ cảnh. Mô hình chạy cục bộ; câu ngoài dữ liệu "
+            "huấn luyện vẫn có thể bị bỏ sót hoặc sửa nhầm."
+        )
+
+
 def main() -> None:
     st.set_page_config(
-        page_title="Vietnamese Spell Correction",
-        page_icon="✍️",
+        page_title="Sửa chính tả tiếng Việt",
+        page_icon="✦",
         layout="wide",
+        initial_sidebar_state="collapsed",
     )
-    st.title("✍️ Vietnamese Spell Correction")
-    st.caption(
-        "BiLSTM detector + Damerau–Levenshtein candidates + Trigram ranker — "
-        "chạy hoàn toàn cục bộ."
+    st.markdown(
+        "<style>" + (ROOT / "app/style.css").read_text(encoding="utf-8") + "</style>",
+        unsafe_allow_html=True,
+    )
+    st.markdown(
+        '<div class="vc-hero"><div class="vc-eyebrow">✦ Trợ lý tiếng Việt</div>'
+        '<h1>Viết đúng, rõ ý hơn.</h1>'
+        '<p>Nhập một câu tiếng Việt để xem gợi ý chính tả. '
+        'Bạn luôn có thể xem lại và chọn cách sửa phù hợp.</p></div>',
+        unsafe_allow_html=True,
     )
 
-    with st.sidebar:
-        st.header("Artifact cục bộ")
-        detector_path = st.text_input("BiLSTM checkpoint", str(DEFAULT_DETECTOR))
-        vocabulary_path = st.text_input("Vocabulary", str(DEFAULT_VOCABULARY))
-        trigram_path = st.text_input("Trigram model", str(DEFAULT_TRIGRAM))
-        st.divider()
-        selected_paths = (Path(detector_path), Path(vocabulary_path), Path(trigram_path))
-        if selected_paths == (DEFAULT_DETECTOR, DEFAULT_VOCABULARY, DEFAULT_TRIGRAM):
-            if DEFAULT_DETECTOR == ADAPTED_DETECTOR:
-                with ADAPTED_REPORT.open("r", encoding="utf-8") as handle:
-                    validation = json.load(handle)
-                by_corpus = {
-                    row["corpus"]: row["metrics"]
-                    for row in validation["comparisons"]
-                    if row["model"] == "adapted_rescue_3.3"
-                }
-                st.metric("F1 sửa lỗi thật (VSEC)", f"{by_corpus['vsec']['correction']['f1']:.2%}")
-                st.metric("F1 sửa lỗi Wikipedia", f"{by_corpus['wiki']['correction']['f1']:.2%}")
-                st.caption(
-                    "Mỗi tập: 200 câu validation; chưa phải test cuối. "
-                    "Kiểm tra từ hiếm tăng F1 VSEC nhưng giảm nhẹ F1 Wikipedia "
-                    "và tăng sửa nhầm."
-                )
-            else:
-                with BASE_REPORT.open("r", encoding="utf-8") as handle:
-                    validation = json.load(handle)
-                st.metric("Validation Correction F1", f"{validation['correction']['f1']:.2%}")
-                st.metric("Sentence Accuracy", f"{validation['sentence_accuracy']:.2%}")
-                st.metric("False Correction Rate", f"{validation['false_correction_rate']:.2%}")
-                st.caption("Kết quả validation expanded-2000; chưa phải test cuối.")
-        else:
-            st.caption("Artifact tùy chọn: không có chỉ số validation tương ứng.")
+    if "input_text" not in st.session_state:
+        st.session_state["input_text"] = DEFAULT_EXAMPLE
+    with st.container(border=True):
+        st.markdown('<div class="vc-mini-label">Câu cần kiểm tra</div>', unsafe_allow_html=True)
+        st.selectbox(
+            "Thử nhanh một câu mẫu",
+            [
+                DEFAULT_EXAMPLE,
+                "Hôm qua chúng tôi đả hoàn thành bài tập.",
+                "Hôm nay tôi đi học xử lý ngôn ngữ tự nhiên.",
+            ],
+            key="example_choice",
+            on_change=_choose_example,
+        )
+        text = st.text_area(
+            "Văn bản tiếng Việt",
+            key="input_text",
+            height=130,
+            label_visibility="collapsed",
+            placeholder="Nhập hoặc dán câu tiếng Việt của bạn vào đây...",
+        )
+        left, right = st.columns([1, 2])
+        with left:
+            submitted = st.button("✦  Kiểm tra chính tả", type="primary", width="stretch")
+        with right:
+            st.caption("Câu của bạn được xử lý ngay trên máy này.")
 
-    example = st.selectbox(
-        "Câu ví dụ",
-        [
-            DEFAULT_EXAMPLE,
-            "Hôm qua chúng tôi đả hoàn thành bài tập.",
-            "Hôm nay tôi đi học xử lý ngôn ngữ tự nhiên.",
-        ],
-    )
-    text = st.text_area("Nhập câu tiếng Việt", value=example, height=110)
-
-    if st.button("Kiểm tra chính tả", type="primary", width="stretch"):
-        artifact_paths = [
-            Path(detector_path),
-            Path(vocabulary_path),
-            Path(trigram_path),
-        ]
-        missing = [str(path) for path in artifact_paths if not path.is_file()]
-        if missing:
-            st.error("Không tìm thấy artifact:\n\n" + "\n".join(missing))
-            st.stop()
+    if submitted:
         if not text.strip():
             st.warning("Hãy nhập ít nhất một từ tiếng Việt.")
             st.stop()
+        if not all(path.is_file() for path in (
+            DEFAULT_DETECTOR, DEFAULT_VOCABULARY, DEFAULT_TRIGRAM
+        )):
+            st.error("Chưa tìm thấy mô hình cục bộ. Hãy xem phần hướng dẫn chạy dự án trong README.")
+            st.stop()
         try:
-            pipeline = load_pipeline(detector_path, vocabulary_path, trigram_path)
-            st.session_state["correction_result"] = pipeline.correct_text(text)
+            with st.spinner("Đang kiểm tra câu của bạn..."):
+                pipeline = load_pipeline(
+                    str(DEFAULT_DETECTOR), str(DEFAULT_VOCABULARY), str(DEFAULT_TRIGRAM)
+                )
+                st.session_state["correction_result"] = pipeline.correct_text(text)
+                st.session_state["last_submitted_text"] = text
         except Exception as error:
-            st.exception(error)
+            st.error("Chưa thể kiểm tra câu này. Hãy thử lại hoặc xem chi tiết lỗi bên dưới.")
+            with st.expander("Chi tiết lỗi dành cho nhóm phát triển"):
+                st.exception(error)
             st.stop()
 
     result = st.session_state.get("correction_result")
-    if result is None:
-        st.info("Nhập câu hoặc chọn ví dụ, sau đó nhấn **Kiểm tra chính tả**.")
+    if result is None or st.session_state.get("last_submitted_text") != text:
+        st.markdown(
+            '<p class="vc-footnote">Chọn câu mẫu hoặc nhập câu của bạn, '
+            'sau đó nhấn <b>Kiểm tra chính tả</b> để xem kết quả.</p>',
+            unsafe_allow_html=True,
+        )
+        _model_info()
         return
 
-    st.subheader("Kết quả")
+    st.markdown(
+        '<div class="vc-section-title"><span>✓</span> Kết quả kiểm tra</div>',
+        unsafe_allow_html=True,
+    )
+    changed = sum(decision.changed for decision in result.decisions)
+    kept = len(result.decisions) - changed
+    st.markdown(
+        '<div class="vc-summary">'
+        f'<div class="vc-pill good">✓ {changed} từ đã sửa</div>'
+        f'<div class="vc-pill warn">◌ {kept} từ cần xem lại</div>'
+        '</div>',
+        unsafe_allow_html=True,
+    )
     left, right = st.columns(2)
     with left:
-        st.markdown("**Câu đầu vào — đỏ: đã sửa, vàng: nghi sai nhưng giữ nguyên**")
         st.markdown(
-            '<div style="font-size:1.15rem;line-height:2;padding:0.8rem;'
-            'border:1px solid #d1d5db;border-radius:0.5rem">'
-            + render_highlighted_text(result.original_text or "", result.decisions)
-            + "</div>",
+            _result_card(
+                "Câu ban đầu",
+                render_highlighted_text(result.original_text or "", result.decisions),
+            ),
             unsafe_allow_html=True,
         )
     with right:
-        st.markdown("**Câu sửa tự động Top-1**")
-        st.success(result.corrected_text or "")
-
-    if not result.decisions:
-        st.success("Mô hình không phát hiện token nào vượt detector threshold.")
-        return
-
-    st.subheader("Token bị nghi sai")
-    st.markdown(render_html_table(decision_rows(result.decisions)), unsafe_allow_html=True)
-
-    st.subheader("Chọn phương án thủ công")
-    choices: dict[int, str] = {}
-    for decision in result.decisions:
-        suggestion_tokens = [item.token for item in decision.suggestions]
-        options = _unique_options(decision.original_token, suggestion_tokens)
-        default_token = decision.applied_token
-        default_index = options.index(default_token) if default_token in options else 0
-        choices[decision.token_index] = st.selectbox(
-            f"Token #{decision.token_index}: {decision.original_token} "
-            f"(confidence {decision.detector_confidence:.3f})",
-            options,
-            index=default_index,
-            key=f"choice-{decision.token_index}-{decision.original_token}",
-        )
-        with st.expander(f"Chi tiết điểm — {decision.original_token}"):
-            st.markdown(render_html_table(suggestion_rows(decision)), unsafe_allow_html=True)
-
-    custom_text = apply_token_choices(result.original_text or "", choices)
-    st.markdown("**Câu sau khi áp dụng lựa chọn của người dùng**")
-    st.success(custom_text)
-
-    with st.expander("Giới hạn của mô hình"):
         st.markdown(
-            "- Mô hình hiện được huấn luyện trên một shard Wikipedia nhỏ.\n"
-            "- Từ đúng không có trong từ điển train có thể không được đề xuất.\n"
-            "- Detector còn false positive; hệ thống dùng keep-original và rank margin "
-            "để hạn chế sửa nhầm.\n"
-            "- Kết quả hiện tại là validation smoke experiment, chưa phải test cuối."
+            _result_card(
+                "Gợi ý sau khi sửa",
+                html.escape(result.corrected_text or ""),
+                corrected=True,
+            ),
+            unsafe_allow_html=True,
         )
+    st.caption("Đỏ: đã thay từ · Vàng: nghi sai nhưng giữ nguyên. Gợi ý tự động có thể chưa đúng trong mọi ngữ cảnh.")
+
+    if result.decisions:
+        with st.expander(f"Xem {len(result.decisions)} từ được kiểm tra"):
+            st.markdown(render_html_table(decision_rows(result.decisions)), unsafe_allow_html=True)
+        with st.expander("Tùy chỉnh từng gợi ý"):
+            choices: dict[int, str] = {}
+            for decision in result.decisions:
+                suggestion_tokens = [item.token for item in decision.suggestions]
+                options = _unique_options(decision.original_token, suggestion_tokens)
+                default_index = (
+                    options.index(decision.applied_token)
+                    if decision.applied_token in options else 0
+                )
+                choices[decision.token_index] = st.selectbox(
+                    f"{decision.original_token} → chọn từ phù hợp",
+                    options,
+                    index=default_index,
+                    key=f"choice-{decision.token_index}-{decision.original_token}",
+                )
+                with st.expander(f"Điểm gợi ý cho “{decision.original_token}”"):
+                    st.markdown(
+                        render_html_table(suggestion_rows(decision)),
+                        unsafe_allow_html=True,
+                    )
+            custom_text = apply_token_choices(result.original_text or "", choices)
+            st.markdown("**Câu sau khi chọn thủ công**")
+            st.markdown(
+                _result_card("Bản bạn chọn", html.escape(custom_text), corrected=True),
+                unsafe_allow_html=True,
+            )
+    _model_info()
 
 
 if __name__ == "__main__":

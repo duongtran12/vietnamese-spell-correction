@@ -755,7 +755,11 @@ data/processed/viwiki-20261101-expanded-2000/vocabulary.json
 artifacts/viwiki-20261101-expanded-2000-trigram.json
 ```
 
-Nếu artifact nằm ở vị trí khác, có thể thay đường dẫn trong thanh bên của giao diện.
+Giao diện tự nạp artifact cục bộ và không hiển thị đường dẫn kỹ thuật.
+Người dùng nhập câu, xem kết quả, rồi có thể mở phần chi tiết để kiểm tra
+và chọn gợi ý khác. Khi cần thử artifact ở vị trí khác, dùng
+`python -m scripts.correct_text` với các tham số `--detector`,
+`--vocabulary` và `--trigram`.
 Nguồn VSEC và cách tái tạo checkpoint nằm trong
 `reports/VSEC_ADAPTATION_20261128.md`. Chỉ số VSEC trong giao diện được đo trên
 mẫu 200 câu validation, chưa phải test cuối.
