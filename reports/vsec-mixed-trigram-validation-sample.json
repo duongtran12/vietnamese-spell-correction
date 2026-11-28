@@ -1,0 +1,23 @@
+{
+  "sentences": 200,
+  "error_tokens": 233,
+  "detection": {
+    "true_positive": 115,
+    "false_positive": 78,
+    "false_negative": 118,
+    "precision": 0.5958549222797928,
+    "recall": 0.49356223175965663,
+    "f1": 0.539906103286385
+  },
+  "correction": {
+    "correct_changes": 66,
+    "all_changes": 96,
+    "precision": 0.6875,
+    "recall": 0.2832618025751073,
+    "f1": 0.4012158054711246,
+    "accuracy_at_1": 0.2832618025751073,
+    "accuracy_at_3": 0.3090128755364807
+  },
+  "sentence_accuracy": 0.26,
+  "false_correction_rate": 0.0010876320696084525
+}

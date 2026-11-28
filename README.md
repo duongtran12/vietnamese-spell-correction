@@ -744,6 +744,8 @@ streamlit run app/streamlit_app.py
 
 Nếu checkpoint VSEC đã được tạo, demo tự chọn bản thích nghi với lỗi gõ thật
 và dùng `configs/inference_vsec_adapted.yaml` (detector threshold 0,90).
+Nếu có thêm `artifacts/viwiki-vsec-mixed-trigram.json`, demo dùng mô hình
+ngữ cảnh đã học từ cả Wikipedia train và VSEC train.
 Nếu chưa có checkpoint này, demo dùng bản expanded-2000. Các tệp dữ liệu và
 checkpoint được Git bỏ qua; mỗi thành viên cần tạo chúng trên máy mình.
 
@@ -752,7 +754,7 @@ Artifact cho bản thích nghi:
 ```text
 artifacts/viwiki-vsec-adapted-detector.pt
 data/processed/viwiki-20261101-expanded-2000/vocabulary.json
-artifacts/viwiki-20261101-expanded-2000-trigram.json
+artifacts/viwiki-vsec-mixed-trigram.json
 ```
 
 Giao diện tự nạp artifact cục bộ và không hiển thị đường dẫn kỹ thuật.
@@ -761,8 +763,8 @@ và chọn gợi ý khác. Khi cần thử artifact ở vị trí khác, dùng
 `python -m scripts.correct_text` với các tham số `--detector`,
 `--vocabulary` và `--trigram`.
 Nguồn VSEC và cách tái tạo checkpoint nằm trong
-`reports/VSEC_ADAPTATION_20261128.md`. Chỉ số VSEC trong giao diện được đo trên
-mẫu 200 câu validation, chưa phải test cuối.
+`reports/VSEC_ADAPTATION_20261128.md`. Với mô hình trigram kết hợp, chỉ số VSEC
+trong giao diện được đo trên toàn bộ 810 câu validation, chưa phải test cuối.
 `reports/RARE_TOKEN_RESCUE_20261128.md` ghi thêm cơ chế kiểm tra từ hiếm,
 giúp sửa toàn bộ câu ví dụ mặc định, cùng kết quả tăng trên VSEC và đánh đổi
 nhỏ về sửa nhầm trên Wikipedia.
@@ -844,4 +846,32 @@ Kết quả validation mới:
 Grid search validation chọn detector threshold `0.50` và minimum rank margin
 `1.00`. Tập test mở rộng đã được tạo nhưng chưa được đọc. Chi tiết nằm trong
 `reports/VIWIKI_EXPANDED_2000_20261101.md`.
+
+### Mốc 18 — Bổ sung ngữ cảnh VSEC train
+
+Trigram mới đếm trên 43.312 câu Wikipedia train và 6.819 câu VSEC train sạch
+(VSEC được lặp 3 lần để tăng trọng số ngữ cảnh lỗi gõ thật). Detector BiLSTM,
+từ điển ứng viên và ngưỡng suy luận giữ nguyên. Không dùng validation hoặc test
+để huấn luyện.
+
+Trên **toàn bộ 810 câu VSEC validation** (938 token lỗi), Correction F1 tăng
+từ **37,43% lên 39,76%**, số lỗi sửa đúng tăng từ **250 lên 264** và tỷ lệ sửa
+nhầm token đúng giảm từ **0,32% xuống 0,19%**. Trên cùng mẫu 200 câu Wikipedia
+validation (seed 73), F1 thay đổi từ **65,20% xuống 64,91%**. Kết quả có thể
+khác trên câu tùy ý; ví dụ `đép` vẫn chưa được sửa trong một số ngữ cảnh.
+
+Tái tạo trigram mới từ hai tập **train**:
+
+```bash
+python -m scripts.train_language_model \
+  --train data/processed/viwiki-20261101-expanded-2000/train.jsonl \
+  --additional-train data/processed/vsec/train.jsonl \
+  --additional-weight 3 \
+  --output artifacts/viwiki-vsec-mixed-trigram.json
+```
+
+Metric chi tiết nằm trong `reports/vsec-full-end-to-end-validation.json`,
+`reports/vsec-mixed-trigram-full-validation.json` và
+`reports/wiki-mixed-trigram-validation-sample.json`. Artifact lớn được Git bỏ
+qua; thành viên khác cần chạy lệnh trên để tạo trên máy mình.
 

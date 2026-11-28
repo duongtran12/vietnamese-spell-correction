@@ -28,9 +28,13 @@ DEFAULT_DETECTOR = ADAPTED_DETECTOR if ADAPTED_DETECTOR.is_file() else BASE_DETE
 DEFAULT_VOCABULARY = (
     ROOT / "data/processed/viwiki-20261101-expanded-2000/vocabulary.json"
 )
-DEFAULT_TRIGRAM = ROOT / "artifacts/viwiki-20261101-expanded-2000-trigram.json"
+BASE_TRIGRAM = ROOT / "artifacts/viwiki-20261101-expanded-2000-trigram.json"
+MIXED_TRIGRAM = ROOT / "artifacts/viwiki-vsec-mixed-trigram.json"
+DEFAULT_TRIGRAM = MIXED_TRIGRAM if MIXED_TRIGRAM.is_file() else BASE_TRIGRAM
 BASE_REPORT = ROOT / "reports/viwiki-20261101-expanded-2000-end-to-end-validation.json"
 ADAPTED_REPORT = ROOT / "reports/rare-token-rescue-validation-sample.json"
+MIXED_VSEC_REPORT = ROOT / "reports/vsec-mixed-trigram-full-validation.json"
+MIXED_WIKI_REPORT = ROOT / "reports/wiki-mixed-trigram-validation-sample.json"
 DEFAULT_EXAMPLE = "Hộm nay tôi đi hộc xử lý ngôn ngử tự nhiên."
 
 
@@ -116,7 +120,24 @@ def _result_card(label: str, content: str, *, corrected: bool = False) -> str:
 
 def _model_info() -> None:
     with st.expander("Về mô hình và độ chính xác"):
-        if DEFAULT_DETECTOR == ADAPTED_DETECTOR and ADAPTED_REPORT.is_file():
+        if (
+            DEFAULT_DETECTOR == ADAPTED_DETECTOR
+            and DEFAULT_TRIGRAM == MIXED_TRIGRAM
+            and MIXED_VSEC_REPORT.is_file()
+            and MIXED_WIKI_REPORT.is_file()
+        ):
+            with MIXED_VSEC_REPORT.open("r", encoding="utf-8") as handle:
+                vsec = json.load(handle)
+            with MIXED_WIKI_REPORT.open("r", encoding="utf-8") as handle:
+                wiki = json.load(handle)
+            first, second = st.columns(2)
+            first.metric("F1 lỗi gõ thật", f"{vsec['correction']['f1']:.2%}")
+            second.metric("F1 Wikipedia", f"{wiki['correction']['f1']:.2%}")
+            st.caption(
+                "VSEC: toàn bộ 810 câu validation. Wikipedia: mẫu 200 câu "
+                "validation (seed 73). Chưa dùng tập test cuối."
+            )
+        elif DEFAULT_DETECTOR == ADAPTED_DETECTOR and ADAPTED_REPORT.is_file():
             with ADAPTED_REPORT.open("r", encoding="utf-8") as handle:
                 validation = json.load(handle)
             by_corpus = {

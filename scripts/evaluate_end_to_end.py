@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path
+import random
 from typing import Any
 
 import torch
@@ -30,6 +31,8 @@ def _parse_args() -> argparse.Namespace:
         "--output", type=Path, default=Path("reports/end_to_end_validation.json")
     )
     parser.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
+    parser.add_argument("--sample-size", type=int)
+    parser.add_argument("--seed", type=int, default=73)
     return parser.parse_args()
 
 
@@ -81,7 +84,12 @@ def main() -> None:
         long_token_max_distance=int(candidate_config.get("long_token_max_distance", 2)),
         device=torch.device(args.device),
     )
-    metrics = evaluate_end_to_end(pipeline, read_jsonl(args.data))
+    records = read_jsonl(args.data)
+    if args.sample_size is not None:
+        if not 1 <= args.sample_size <= len(records):
+            raise ValueError("sample size must be within the evaluation split")
+        records = random.Random(args.seed).sample(records, args.sample_size)
+    metrics = evaluate_end_to_end(pipeline, records)
     write_json(args.output, metrics)
 
     print(f"Detection ERROR-F1: {metrics['detection']['f1']:.4f}")
