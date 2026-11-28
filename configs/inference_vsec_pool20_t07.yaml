@@ -1,0 +1,11 @@
+detector_threshold: 0.7
+minimum_rank_margin: 1.0
+diacritic_rank_margin: 0.5
+title_case_diacritic_rank_margin: 0.3
+keep_original_bonus: 0.75
+rare_token_recheck_confidence: 0.25
+rare_token_max_frequency: 10
+rare_token_rank_margin: 3.3
+rare_candidate_min_frequency: 20
+candidate_pool_size: 20
+top_k_suggestions: 3

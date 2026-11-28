@@ -1,0 +1,374 @@
+{
+  "counts": {
+    "errors": 938,
+    "not_detected": 489,
+    "target_in_candidate_pool": 661,
+    "target_in_candidate_pool_missed": 354,
+    "target_in_dictionary": 928,
+    "corrected": 278,
+    "target_in_candidate_pool_detected": 307,
+    "target_not_in_top3": 145,
+    "target_first_but_kept": 10,
+    "target_ranked_below_first": 16
+  },
+  "examples": {
+    "not_detected": [
+      {
+        "noisy": "Đúng",
+        "target": "Đứng",
+        "applied": "Đúng",
+        "sentence": "Đúng trước thực tế này đòi hỏi chúng ta cần phải có những nghiên cứu chi li , cụ thể nhằm tìm ra những nhân tố ảnh hưởng đến sự lựa chọn kênh mua sắm của người tiêu dùng ở TP ."
+      },
+      {
+        "noisy": "tử",
+        "target": "từ",
+        "applied": "tử",
+        "sentence": "Các lệnh được gửi tử Home Gateway mà ổ điện thông minh cần xử lý ở đây sẽ thường là yêu cầu bật / tắt ổ điện , yêu cầu thông báo trạng thái bật / tắt của ổ điện , yêu cầu thông báo vị trí nắp đặt của ổ điện ."
+      },
+      {
+        "noisy": "nắp",
+        "target": "lắp",
+        "applied": "nắp",
+        "sentence": "Các lệnh được gửi tử Home Gateway mà ổ điện thông minh cần xử lý ở đây sẽ thường là yêu cầu bật / tắt ổ điện , yêu cầu thông báo trạng thái bật / tắt của ổ điện , yêu cầu thông báo vị trí nắp đặt của ổ điện ."
+      },
+      {
+        "noisy": "hoạc",
+        "target": "hoạch",
+        "applied": "hoạc",
+        "sentence": "Nhờ việc hoạt động theo nhóm , học sinh được rèn luyện các kỹ năng cần thiết như hợp tác , trình bày trước đám đông , kỹ năng lập kế hoạch , thực hiện kế hoạch và đánh giá kế hoạc ."
+      },
+      {
+        "noisy": "tuyền",
+        "target": "tuyển",
+        "applied": "tuyền",
+        "sentence": "Trong công tác tuyền dụng cán bộ làm công tác thẩm định dự án , báo cáo kinh tế kỹ thuật đầu tư đòi hỏi phải có trình độ chuyên môn nghiệp vụ theo quy định , cán bộ thẩm định phải có kinh nghiệm ."
+      },
+      {
+        "noisy": "để",
+        "target": "đề",
+        "applied": "để",
+        "sentence": "Có thể nêu ra một số điểm mới của luận văn về để tài \" Lỗi trong trách nhiệm dân sự bồi thường thiệt hại ngoài hợp đồng \" như sau :"
+      },
+      {
+        "noisy": "thẫm",
+        "target": "thẩm",
+        "applied": "thẫm",
+        "sentence": "Quản lý nhà nước về tài sản , cơ sở vật chất được thực hiện thống nhất , có phân công , phân cấp rõ thẫm quyền , trách nhiệm của từng cơ quan nhà nước và trách nhiệm phối hợp giữa các cơ quan nhà nước ."
+      },
+      {
+        "noisy": "thục",
+        "target": "tục",
+        "applied": "thục",
+        "sentence": "Bức tranh kinh tế Việt Nam tiếp thục có những gam màu tươi mới khi tăng trưởng kinh tế năm 2019 đạt 7 , 02 % ."
+      },
+      {
+        "noisy": "qua",
+        "target": "quá",
+        "applied": "qua",
+        "sentence": "Tuy nhiên bọn em không thể tránh khỏi nhưng sai sót trong qua trình làm bài ."
+      },
+      {
+        "noisy": "biệt",
+        "target": "biết",
+        "applied": "biệt",
+        "sentence": "Nhắc đến bồi thường thiệt hại chúng ta sẽ nhận biệt được ngay nó sẽ có trường hợp BTTH do vi phạm trong hợp đồng và ngoài hợp đồng ."
+      },
+      {
+        "noisy": "kể",
+        "target": "kẻ",
+        "applied": "kể",
+        "sentence": "Tấn công chiếm quyền root ( U2R ) là dạng tấn công mà kể tấn công cố gắng truy cập vào máy tính nạn nhân như một người dùng bình thường bằng các kỹ thuật khác nhau như dò tìm mật khẩu , tấn công từ điển ."
+      },
+      {
+        "noisy": "làm",
+        "target": "lãm",
+        "applied": "làm",
+        "sentence": "Lượng khách hàng cảm thấy ưng ý nhất là tại hội chợ triển làm và qua bán hàng cá nhân , đây là 2 công cụ thu về con số tốt nhất lên tới 91 % khách hàng thấy rất nổi bật và hài lòng với 2 hoạt động truyền thông này ."
+      }
+    ],
+    "corrected": [
+      {
+        "noisy": "chăt",
+        "target": "chặt",
+        "applied": "chặt",
+        "sentence": "Tác giả cũng cho rằng , việc lập kế hoạch đầu tư công phải được kiểm soát chăt chẽ và thông qua bởi cơ quan hành chính cao nhất và phải được công khai trước công chúng ."
+      },
+      {
+        "noisy": "đinh",
+        "target": "định",
+        "applied": "định",
+        "sentence": "Chính sách chậm ban hành : Hiện các chính sách hỗ trợ trực tiếp từ Chính phủ cho doanh nghiệp không còn phù hợp với quy đinh của EVFTA ."
+      },
+      {
+        "noisy": "nhưng",
+        "target": "những",
+        "applied": "những",
+        "sentence": "Tuy nhiên bọn em không thể tránh khỏi nhưng sai sót trong qua trình làm bài ."
+      },
+      {
+        "noisy": "lưc",
+        "target": "lực",
+        "applied": "lực",
+        "sentence": "Điều này cho thấy Hà Nội là thành phố có môi trường kinh doanh , chất lượng điều hành kinh tế tốt và thể hiện nỗ lưc cải cách hành chính của chính quyền thành phố trong việc cải thiện môi trường kinh doanh ."
+      },
+      {
+        "noisy": "vê",
+        "target": "về",
+        "applied": "về",
+        "sentence": "Mở đầu : giới thiệu , đặt vấn đề và khái quát chung vê nội dung bài toán ."
+      },
+      {
+        "noisy": "hiên",
+        "target": "hiện",
+        "applied": "hiện",
+        "sentence": "Góp thêm vào vấn đề công nghiệp hóa , hiện đại hóa ở Việt Nam hiên nay ."
+      },
+      {
+        "noisy": "triền",
+        "target": "triển",
+        "applied": "triển",
+        "sentence": "Lập kế hoạch xây dựng văn hóa tổ chức nhà trường đáp ứng mục tiêu phát triền nhà trườngm trước mắt và lâu dài ."
+      },
+      {
+        "noisy": "trườngm",
+        "target": "trường",
+        "applied": "trường",
+        "sentence": "Lập kế hoạch xây dựng văn hóa tổ chức nhà trường đáp ứng mục tiêu phát triền nhà trườngm trước mắt và lâu dài ."
+      },
+      {
+        "noisy": "đươc",
+        "target": "được",
+        "applied": "được",
+        "sentence": "Các thiết chế văn hóa , di tích lich sử đươc xây dựng và bảo tồn góp phần nâng cao đời sống tinh thần cho nhân dân đia phương ."
+      },
+      {
+        "noisy": "đia",
+        "target": "địa",
+        "applied": "địa",
+        "sentence": "Các thiết chế văn hóa , di tích lich sử đươc xây dựng và bảo tồn góp phần nâng cao đời sống tinh thần cho nhân dân đia phương ."
+      },
+      {
+        "noisy": "ngưởi",
+        "target": "người",
+        "applied": "người",
+        "sentence": "Các nghiên cứu trước cũng cho thấy niềm tin là yếu tố quan trọng ảnh hưởng đến sự sẵn sàng của ngưởi tiêu dùng để tiến hành các giao dịch thương mại điện tử và thanh toán điện tử ."
+      },
+      {
+        "noisy": "triền",
+        "target": "triển",
+        "applied": "triển",
+        "sentence": "Các nước châu Âu , phát triền : ăn mặc , giải trí và đối xử với nhau với một phong thái thỏa mái ngay cả khi giữa họ có sự khác biệt về tuổi tác hay địa vị xã hội ."
+      }
+    ],
+    "target_not_in_top3": [
+      {
+        "noisy": "ận",
+        "target": "bận",
+        "applied": "ận",
+        "sentence": "Ba mẹ Huy ận công việc nên không có thời gian quan tâm đến việc học của Huy ."
+      },
+      {
+        "noisy": "hiệm",
+        "target": "nhiệm",
+        "applied": "hiệm",
+        "sentence": "Sau khi nghiên cứu chương trình các môn KHTN , chúng tôi thiết kế và xây dựng các chủ đề phù hợp với nội dung kiến thức , cũng như hiệm vụ thực hiện đảm bảo các hoạt động dạy học theo định hướng STEM ."
+      },
+      {
+        "noisy": "trính",
+        "target": "tính",
+        "applied": "trình",
+        "sentence": "Đánh giá khách quan về sự thay đổi trính chất quang học khi mô phỏng ánh sáng đi vào pin mặt trời xuyên suốt qua từng lớp vật liệu ."
+      },
+      {
+        "noisy": "hòan",
+        "target": "hoàn",
+        "applied": "hòan",
+        "sentence": "Phân tích , đánh giá chất lượng và hiệu quả , ưu điểm , hạn chế và nguyên nhân trong việc thực hiện mô hình kinh tế tuần hòan trong nông nghiệp tại Tiền Giang ."
+      },
+      {
+        "noisy": "nôị",
+        "target": "nội",
+        "applied": "nôị",
+        "sentence": "Các tòa soạn báo in đã và đang tích cực cải tiến nôị dung và hình thức , phát huy những điểm mạnh vốn có , khắc phục những điểm yếu để thu hút người xem nhiều hơn ."
+      },
+      {
+        "noisy": "cuả",
+        "target": "của",
+        "applied": "cuả",
+        "sentence": "Đó là thành quả của cuộc cách mạng khoa học công nghệ hiện đại , sự dịch chuyển cơ cấu kinh tế trong quá trình công nghiệp hóa phù hợp với xu hướng phát triển cuả kinh tế thế giới là tất yếu đối với nước ta ."
+      },
+      {
+        "noisy": "thự",
+        "target": "thực",
+        "applied": "thu",
+        "sentence": "Mọi hoạt động quản lý , các quy định quản lý của cơ quan quản lý ngân sách nhà nước huyện được thự hiện ."
+      },
+      {
+        "noisy": "quện",
+        "target": "quyện",
+        "applied": "quện",
+        "sentence": "Trong suốt hai ngàn năm qua , Phật giáo đã hòa quện vào lòng dân tộc , dung hợp với tín ngưỡng bản địa cũng như các tư tưởng khác tham gia vào xây dựng và bảo vệ dân tộc ."
+      },
+      {
+        "noisy": "cảu",
+        "target": "của",
+        "applied": "cầu",
+        "sentence": "Người làm công tác Marketing không chỉ phát hiện ra các nhu cầu đó , mà cần phải sáng tạo ra các sản phẩm đa dạng đáp ứng các mong muốn cụ thể cảu các nhóm khách hàng khác nhau ."
+      },
+      {
+        "noisy": "đng",
+        "target": "đang",
+        "applied": "đng",
+        "sentence": "Bố bạn Hưng đng lay hoay tìm cách thuyết phục Hưng ."
+      },
+      {
+        "noisy": "năn",
+        "target": "năng",
+        "applied": "năn",
+        "sentence": "Số lượng pin năn lượng mặt trời được sản xuất :"
+      },
+      {
+        "noisy": "Gía",
+        "target": "Giá",
+        "applied": "Gia",
+        "sentence": "Do vậy nhân tố được đề xuất đưa thêm vào mô hình là Gía cả ."
+      }
+    ],
+    "target_first_but_kept": [
+      {
+        "noisy": "trẳng",
+        "target": "trắng",
+        "applied": "trẳng",
+        "sentence": "Sản phẩm kem đánh răng Optic White sẽ đem đến cho bạn hàm răng trẳng và nụ cười tươi ."
+      },
+      {
+        "noisy": "bô",
+        "target": "bộ",
+        "applied": "bô",
+        "sentence": "o Scheduler : duy trì bô đăng ký job và trigger ."
+      },
+      {
+        "noisy": "nhành",
+        "target": "nhánh",
+        "applied": "nhành",
+        "sentence": "Nhánh văn hóa : mỗi nền văn hóa đều có những nhành văn hóa nhỏ hơn tạo nên những đặc điểm đặc thù hơn và mức độ hòa nhập với xã hội cho những thành viên của nó ."
+      },
+      {
+        "noisy": "nghành",
+        "target": "ngành",
+        "applied": "nghành",
+        "sentence": "Trong những năm gần đây tự động hóa nhà máy đã trở thành làn sóng quét qua nhiều nghành nghề công nghiệp kể cả những nghành nghề thủ công lâu đời ."
+      },
+      {
+        "noisy": "dip",
+        "target": "dịp",
+        "applied": "dip",
+        "sentence": "Ngoài ra , cũng là một dip đặc biệt để có thể dành tặng những món quà ý nghĩa cho những người thân yêu của mình ."
+      },
+      {
+        "noisy": "Thôngg",
+        "target": "Thông",
+        "applied": "Thôngg",
+        "sentence": "Vương Thôngg lúc đó đang bị vây trong thành ."
+      },
+      {
+        "noisy": "đọ",
+        "target": "độ",
+        "applied": "đọ",
+        "sentence": "Thu thập và nghiên cứu thông tin thị trường của đối thủ cạnh tranh như : Gía cả , đọ phủ thị trường , các chương trình khuyến mại , thông tin phản hồi của khách hàng và người tiêu dung , chính sách bán hàng , phân phối ."
+      },
+      {
+        "noisy": "Đọng",
+        "target": "Động",
+        "applied": "Đọng",
+        "sentence": "Công ty Honda Việt Nam ( HVN ) là công ty liên doanh 3 đối tác : công ty Honda Motor ( 42 % - Nhật Bản ) , công ty Asian Honda Motor ( 28 % - Thái Lan ) và tổng Công ty Máy Đọng Lực và Máy Nông Nghiệp ( Việt Nam - 30 % ) ."
+      },
+      {
+        "noisy": "dung",
+        "target": "dùng",
+        "applied": "dung",
+        "sentence": "Để hướng dẫn học sinh đạt được yêu cầu cao nhất và chất lượng sản phẩm tốt nhất ta có thể dung hệ thống các câu hỏi :"
+      },
+      {
+        "noisy": "Cum",
+        "target": "Cụm",
+        "applied": "Cum",
+        "sentence": "Cum thứ hai bao gồm : năng lực biểu diễn , năng lực sử dụng ngôn ngữ và kí hiệu hình thức ."
+      }
+    ],
+    "target_ranked_below_first": [
+      {
+        "noisy": "ch",
+        "target": "cho",
+        "applied": "có",
+        "sentence": "Đó chính là cách làm du lịch hiệu quả , lâu dài và bền vững , là bài học kinh nghiệm trong tổ chức , quản lý , thực hiện du lịch ch nhiều địa phương khác của cả nước , trong đó có Bắc Giang ."
+      },
+      {
+        "noisy": "day",
+        "target": "dây",
+        "applied": "dạy",
+        "sentence": "Đường day truyền tín hiệu CAN ."
+      },
+      {
+        "noisy": "khởii",
+        "target": "khởi",
+        "applied": "khởii",
+        "sentence": "Sau khi cài đặt sản phẩm cũng như các hàng / ô xong , khi người quản lý chọn icon \" Cửa hàng \" ở màn hình khởii động của máy bán hàng , thì ứng dụng sẽ chuyển đến màn hình chính của máy ."
+      },
+      {
+        "noisy": "duyêt",
+        "target": "duyệt",
+        "applied": "duyêt",
+        "sentence": "Nếu khách hàng ký quỹ đủ 100 % giá tri cúa L / C , phòng thanh toán quốc tế tiếp nhận và trình giám đốc ký duyêt ."
+      },
+      {
+        "noisy": "lếp",
+        "target": "lép",
+        "applied": "lếp",
+        "sentence": "Nhiều loại hình văn hóa đại chúng mang tính quốc tế hóa đang chiếm ưu thế trong đời sống văn hóa của cộng đồng , làm cho các loại hình nghệ thuật truyền thống vốn khiêm tốn về hình thức nghệ thuật và nghèo nàn về nội dung càng trở nên lếp vế ."
+      },
+      {
+        "noisy": "Buan",
+        "target": "Ban",
+        "applied": "Buan",
+        "sentence": "Theo quy định , trước khi tăng phí , Buan quản trị phải tổ chức hội nghị nhà chung cư bất thường để lấy ý kiến cư dân , nhưng họ chỉ dựa vào hội nghị bầu Ban quản trị nhiệm kỳ mới không thành vào ngày 10 / 12 / 2017 ."
+      },
+      {
+        "noisy": "chổ",
+        "target": "chỗ",
+        "applied": "cho",
+        "sentence": "Tuy nhiên không phải điều gì cũng nói ra , chổ nào cũng nói ."
+      },
+      {
+        "noisy": "kgông",
+        "target": "không",
+        "applied": "kgông",
+        "sentence": "Do đầm bê tông kgông kỹ , đầm bỏ sót hoặc do độ dày lớp bê tông quá lớn vượt quá phạm vi đầm ."
+      },
+      {
+        "noisy": "tryện",
+        "target": "truyện",
+        "applied": "trận",
+        "sentence": "Đó cũng là hoàn cảnh trong tryện Bánh chưng , bánh giầy ."
+      },
+      {
+        "noisy": "thày",
+        "target": "thầy",
+        "applied": "thày",
+        "sentence": "Xin thày ( cô ) cho biết những biện pháp nào giúp nâng cao mức độ đạt được các tiêu chí của các cử nhân tốt nghiệp ."
+      },
+      {
+        "noisy": "dể",
+        "target": "dễ",
+        "applied": "để",
+        "sentence": "Rủi ro bất thường dể phát sinh khác : cháy , nổ ."
+      },
+      {
+        "noisy": "dể",
+        "target": "dễ",
+        "applied": "để",
+        "sentence": "CSVC , TBDH là công cụ lao động của giáo viên , là phương tiện giúp học sinh dể hiểu các khái niệm , dể lĩnh hội kiến thức , giúp học sinh hình thành những năng lực cần thiết , bước đầu luyện tập thực hành , lao động , ứng dụng trong đời sống ."
+      }
+    ]
+  }
+}

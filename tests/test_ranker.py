@@ -36,3 +36,14 @@ def test_ranker_returns_explainable_score_components() -> None:
         "total_score",
     }
 
+
+def test_optional_learned_weights_change_candidate_order() -> None:
+    language_model = TrigramLanguageModel().fit([["tôi", "học"]] * 3)
+    candidates = [
+        Candidate("họ", 0, 0, 0.75, 0.0),
+        Candidate("học", 1, 10, -1 / 3, 2.4),
+    ]
+    ranker = CandidateRanker(language_model, learned_weights={"keep": 1.0})
+
+    assert ranker.rank(["tôi", "họ"], 1, candidates)[0].token == "họ"
+

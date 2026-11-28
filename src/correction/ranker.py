@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
-from typing import Sequence
+from typing import Mapping, Sequence
+import unicodedata
 
 from src.correction.candidates import Candidate
 from src.models.trigram_lm import TrigramLanguageModel
@@ -33,11 +34,27 @@ class CandidateRanker:
         context_weight: float = 1.0,
         edit_weight: float = 1.0,
         frequency_weight: float = 0.1,
+        learned_weights: Mapping[str, float] | None = None,
     ) -> None:
         self.language_model = language_model
         self.context_weight = context_weight
         self.edit_weight = edit_weight
         self.frequency_weight = frequency_weight
+        self.learned_weights = dict(learned_weights) if learned_weights else None
+
+    @staticmethod
+    def features(original: str, candidate: Candidate, context_score: float) -> dict[str, float]:
+        def skeleton(token: str) -> str:
+            decomposed = unicodedata.normalize("NFD", token.casefold())
+            return "".join(character for character in decomposed if not unicodedata.combining(character)).replace("đ", "d")
+
+        return {
+            "context": context_score,
+            "edit": candidate.edit_score,
+            "frequency": candidate.frequency_score,
+            "keep": float(candidate.token == original),
+            "same_skeleton": float(skeleton(candidate.token) == skeleton(original)),
+        }
 
     def rank(
         self,
@@ -55,11 +72,18 @@ class CandidateRanker:
             context_score = self.language_model.replacement_log_probability(
                 tokens, token_index, candidate.token
             )
-            total_score = (
-                self.context_weight * context_score
-                + self.edit_weight * candidate.edit_score
-                + self.frequency_weight * candidate.frequency_score
-            )
+            if self.learned_weights is None:
+                total_score = (
+                    self.context_weight * context_score
+                    + self.edit_weight * candidate.edit_score
+                    + self.frequency_weight * candidate.frequency_score
+                )
+            else:
+                features = self.features(tokens[token_index], candidate, context_score)
+                total_score = sum(
+                    weight * features[name]
+                    for name, weight in self.learned_weights.items()
+                )
             ranked.append(
                 RankedCandidate(
                     token=candidate.token,

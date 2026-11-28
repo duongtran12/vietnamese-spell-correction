@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import random
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -50,6 +51,8 @@ def _parse_args() -> argparse.Namespace:
         "--output", type=Path, default=Path("reports/inference-tuning.json")
     )
     parser.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
+    parser.add_argument("--sample-size", type=int)
+    parser.add_argument("--seed", type=int, default=73)
     return parser.parse_args()
 
 
@@ -134,6 +137,10 @@ def main() -> None:
         device=torch.device(args.device),
     )
     records = read_jsonl(args.data)
+    if args.sample_size is not None:
+        if not 1 <= args.sample_size <= len(records):
+            raise ValueError("sample size must be within the validation split")
+        records = random.Random(args.seed).sample(records, args.sample_size)
     results: list[dict[str, Any]] = []
     for detector_threshold in args.thresholds:
         if detector_threshold > 1:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
 import random
 from typing import Any
@@ -33,6 +34,7 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
     parser.add_argument("--sample-size", type=int)
     parser.add_argument("--seed", type=int, default=73)
+    parser.add_argument("--learned-ranker", type=Path)
     return parser.parse_args()
 
 
@@ -52,6 +54,10 @@ def main() -> None:
     ranking_root = _load_yaml(args.ranking_config)
     ranking_config = ranking_root.get("ranker", {})
     candidate_config = ranking_root.get("candidates", {})
+    learned_weights = None
+    if args.learned_ranker:
+        with args.learned_ranker.open(encoding="utf-8") as handle:
+            learned_weights = json.load(handle)["weights"]
     pipeline = SpellingCorrectionPipeline.from_artifacts(
         detector_checkpoint=args.detector,
         vocabulary_artifact=args.vocabulary,
@@ -74,6 +80,7 @@ def main() -> None:
         context_weight=float(ranking_config.get("context_weight", 1.0)),
         edit_weight=float(ranking_config.get("edit_weight", 1.0)),
         frequency_weight=float(ranking_config.get("frequency_weight", 0.1)),
+        learned_ranker_weights=learned_weights,
         candidate_distance=str(
             candidate_config.get("distance", "damerau_levenshtein")
         ),

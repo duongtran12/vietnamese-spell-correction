@@ -347,6 +347,7 @@ class SpellingCorrectionPipeline:
         context_weight: float = 1.0,
         edit_weight: float = 1.0,
         frequency_weight: float = 0.1,
+        learned_ranker_weights: Mapping[str, float] | None = None,
         candidate_distance: str = "damerau_levenshtein",
         short_token_max_length: int = 4,
         short_token_max_distance: int = 1,
@@ -392,6 +393,7 @@ class SpellingCorrectionPipeline:
             context_weight=context_weight,
             edit_weight=edit_weight,
             frequency_weight=frequency_weight,
+            learned_weights=learned_ranker_weights,
         )
         return cls(
             detector,

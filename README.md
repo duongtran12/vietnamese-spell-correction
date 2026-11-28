@@ -743,7 +743,8 @@ streamlit run app/streamlit_app.py
 ```
 
 Nếu checkpoint VSEC đã được tạo, demo tự chọn bản thích nghi với lỗi gõ thật
-và dùng `configs/inference_vsec_adapted.yaml` (detector threshold 0,90).
+và dùng `configs/inference_vsec_adapted.yaml` (detector threshold 0,80;
+20 ứng viên).
 Nếu có thêm `artifacts/viwiki-vsec-mixed-trigram.json`, demo dùng mô hình
 ngữ cảnh đã học từ cả Wikipedia train và VSEC train.
 Nếu chưa có checkpoint này, demo dùng bản expanded-2000. Các tệp dữ liệu và
@@ -874,4 +875,23 @@ Metric chi tiết nằm trong `reports/vsec-full-end-to-end-validation.json`,
 `reports/vsec-mixed-trigram-full-validation.json` và
 `reports/wiki-mixed-trigram-validation-sample.json`. Artifact lớn được Git bỏ
 qua; thành viên khác cần chạy lệnh trên để tạo trên máy mình.
+
+### Mốc 19 — Phân tích lỗi và cải thiện chọn ứng viên
+
+Trên 938 lỗi của VSEC validation, từ đúng đã có trong từ điển ở 928 trường hợp,
+nhưng danh sách 5 ứng viên chỉ chứa từ đúng ở 540 trường hợp. Khi mở rộng lên
+20 ứng viên, số đó tăng lên 661. Sau đó thử các ngưỡng detector 0,7/0,8/0,9
+trên validation; chọn **0,8** làm mặc định để cân bằng VSEC và Wikipedia.
+
+- VSEC validation toàn bộ 810 câu: Correction F1 **39,76% → 44,74%**;
+  sửa đúng **264 → 306** lỗi; false-correction rate **0,19% → 0,25%**.
+- Wikipedia validation mẫu 200 câu, seed 73: Correction F1
+  **64,91% → 67,54%**.
+- Ngưỡng 0,7 đạt VSEC F1 **48,92%**, nhưng Wikipedia mẫu giảm còn **65,82%**
+  và sửa nhầm tăng, nên chỉ lưu như cấu hình thí nghiệm.
+- Bộ xếp hạng pairwise học từ VSEC train và detector ký tự đã được thử;
+  cả hai chưa cải thiện đủ ổn định để đưa vào demo.
+
+Các phép đo, giới hạn và lệnh tái tạo nằm trong
+`reports/VSEC_CANDIDATE_AND_THRESHOLD_20261128.md`. Tập test vẫn chưa dùng.
 
