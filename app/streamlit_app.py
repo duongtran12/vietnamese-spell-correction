@@ -14,6 +14,7 @@ from src.demo import (
     apply_token_choices,
     decision_rows,
     render_highlighted_text,
+    render_html_table,
     suggestion_rows,
 )
 from src.inference import SpellingCorrectionPipeline
@@ -191,7 +192,7 @@ def main() -> None:
         return
 
     st.subheader("Token bị nghi sai")
-    st.dataframe(decision_rows(result.decisions), width="stretch", hide_index=True)
+    st.markdown(render_html_table(decision_rows(result.decisions)), unsafe_allow_html=True)
 
     st.subheader("Chọn phương án thủ công")
     choices: dict[int, str] = {}
@@ -208,11 +209,7 @@ def main() -> None:
             key=f"choice-{decision.token_index}-{decision.original_token}",
         )
         with st.expander(f"Chi tiết điểm — {decision.original_token}"):
-            st.dataframe(
-                suggestion_rows(decision),
-                width="stretch",
-                hide_index=True,
-            )
+            st.markdown(render_html_table(suggestion_rows(decision)), unsafe_allow_html=True)
 
     custom_text = apply_token_choices(result.original_text or "", choices)
     st.markdown("**Câu sau khi áp dụng lựa chọn của người dùng**")

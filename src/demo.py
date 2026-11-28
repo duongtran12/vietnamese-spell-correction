@@ -89,3 +89,33 @@ def suggestion_rows(decision: TokenDecision) -> list[dict[str, Any]]:
         }
         for suggestion in decision.suggestions
     ]
+
+
+def render_html_table(rows: Sequence[Mapping[str, Any]]) -> str:
+    """Render small result tables without Streamlit's Arrow dependency."""
+    if not rows:
+        return "<p>Không có dữ liệu.</p>"
+    headers = list(rows[0])
+    head = "".join(
+        f'<th style="text-align:left;padding:0.55rem;border-bottom:1px solid #d1d5db">'
+        f"{html.escape(str(header))}</th>"
+        for header in headers
+    )
+    body = "".join(
+        "<tr>"
+        + "".join(
+            f'<td style="padding:0.55rem;border-bottom:1px solid #e5e7eb">'
+            f"{html.escape(str(row.get(header, '')))}</td>"
+            for header in headers
+        )
+        + "</tr>"
+        for row in rows
+    )
+    return (
+        '<div style="overflow-x:auto"><table style="border-collapse:collapse;'
+        'width:100%;font-size:0.9rem"><thead><tr>'
+        + head
+        + "</tr></thead><tbody>"
+        + body
+        + "</tbody></table></div>"
+    )

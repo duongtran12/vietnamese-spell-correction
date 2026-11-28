@@ -4,6 +4,7 @@ from src.demo import (
     apply_token_choices,
     decision_rows,
     render_highlighted_text,
+    render_html_table,
     suggestion_rows,
 )
 from src.inference import TokenDecision
@@ -42,3 +43,11 @@ def test_demo_rows_include_decision_and_score_details() -> None:
     assert summary[0]["Token"] == "họ"
     assert details[0]["Ứng viên"] == "học"
     assert "Tổng điểm" in details[0]
+
+
+def test_html_table_displays_values_without_executing_user_text() -> None:
+    rendered = render_html_table([{"Token": "<script>alert(1)</script>", "Điểm": 0.9877}])
+
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in rendered
+    assert "<script>" not in rendered
+    assert "0.9877" in rendered
