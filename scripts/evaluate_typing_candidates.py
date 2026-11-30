@@ -8,7 +8,7 @@ from pathlib import Path
 import random
 
 from src.correction.candidates import CandidateGenerator
-from src.correction.typing_patterns import telex_keys
+from src.correction.typing_patterns import diacritic_skeleton, telex_keys
 from src.data.io import read_jsonl, write_json
 
 
@@ -26,6 +26,14 @@ def _repeat_last_character(token: str) -> str:
     return token + token[-1] * 4
 
 
+def _late_w(key: str) -> str | None:
+    tone = key[-1] if key and key[-1] in "sfrxj" else ""
+    stem = key[:-1] if tone else key
+    if "w" not in stem:
+        return None
+    return stem.replace("w", "", 1) + "ww" + tone
+
+
 def main() -> None:
     args = _parse_args()
     with args.vocabulary.open(encoding="utf-8") as handle:
@@ -39,7 +47,12 @@ def main() -> None:
     rng = random.Random(args.seed)
     word_list = sorted(words)
     rng.shuffle(word_list)
-    samples: dict[str, list[tuple[str, str]]] = {"repeat": [], "telex": []}
+    samples: dict[str, list[tuple[str, str]]] = {
+        "repeat": [],
+        "telex": [],
+        "late_w": [],
+        "repeat_without_diacritics": [],
+    }
     for clean in word_list:
         repeated = _repeat_last_character(clean)
         if len(samples["repeat"]) < args.per_type and repeated not in frequencies:
@@ -49,6 +62,21 @@ def main() -> None:
             raw = raw_keys[0]
             if raw not in frequencies:
                 samples["telex"].append((raw, clean))
+        if len(samples["late_w"]) < args.per_type:
+            for key in raw_keys:
+                late = _late_w(key)
+                if late and late not in frequencies:
+                    samples["late_w"].append((late, clean))
+                    break
+        plain = diacritic_skeleton(clean)
+        repeated_plain = _repeat_last_character(plain)
+        if (
+            plain != clean
+            and plain.isascii()
+            and repeated_plain not in frequencies
+            and len(samples["repeat_without_diacritics"]) < args.per_type
+        ):
+            samples["repeat_without_diacritics"].append((repeated_plain, clean))
         if all(len(group) >= args.per_type for group in samples.values()):
             break
 
@@ -56,8 +84,14 @@ def main() -> None:
     upgraded = CandidateGenerator(frequencies, enable_typing_patterns=True)
     metrics = {}
     for error_type, pairs in samples.items():
-        baseline_hits = sum(clean in {candidate.token for candidate in baseline.generate(noisy, top_k=20)} for noisy, clean in pairs)
-        upgraded_hits = sum(clean in {candidate.token for candidate in upgraded.generate(noisy, top_k=20)} for noisy, clean in pairs)
+        baseline_hits = sum(
+            clean in {candidate.token for candidate in baseline.generate(noisy, top_k=20)}
+            for noisy, clean in pairs
+        )
+        upgraded_hits = sum(
+            clean in {candidate.token for candidate in upgraded.generate(noisy, top_k=20)}
+            for noisy, clean in pairs
+        )
         metrics[error_type] = {
             "cases": len(pairs),
             "baseline_top20_hits": baseline_hits,

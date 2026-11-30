@@ -781,11 +781,18 @@ từ đã có trong từ điển train không nhận thêm ưu tiên lỗi gõ. 
 sách thay thế cố định cho các câu demo và không dùng dữ liệu validation/test
 để lập chỉ mục.
 
+Bản mở rộng tiếp theo nhận cả phím `w` gõ ở cuối âm tiết thay vì sát nguyên âm
+(ví dụ `Hungww`), và tra dạng không dấu sau khi rút gọn một chuỗi phím lặp dài
+(ví dụ `gioiiiii`). Dạng không dấu có thể khớp nhiều từ, nên hệ thống chỉ xem
+lại sau khi sửa các từ lân cận để trigram có ngữ cảnh tốt hơn; chỉ tự sửa khi
+ứng viên đứng đầu vượt ngưỡng và xuất hiện đủ trong từ điển train.
+
 Trên **810 câu VSEC validation**, F1 sửa lỗi tăng từ 44,74% lên 45,27%, độ
 đúng cả câu từ 27,41% lên 27,90%; tỷ lệ sửa nhầm từ đúng giữ nguyên 0,253%.
-Trên 80 lỗi gõ tạo theo quy tắc từ các từ sạch trong **Wikipedia
-validation** (seed 73), tỷ lệ có đáp án trong Top-20 tăng từ 0/40 lên 40/40
-với lặp phím và từ 13/40 lên 40/40 với Telex. Đây là phép đo *độ phủ ứng
+Trên 160 lỗi gõ tạo theo quy tắc từ các từ sạch trong **Wikipedia
+validation** (seed 73), số trường hợp có đáp án trong Top-20 tăng từ 0/40 lên
+40/40 với lặp phím, từ 13/40 lên 40/40 với Telex, từ 0/40 lên 39/40 với `w`
+gõ muộn và từ 0/40 lên 40/40 với lặp phím kèm thiếu dấu. Đây là phép đo *độ phủ ứng
 viên*, chưa phải độ chính xác sửa cả câu; báo cáo nằm ở
 `reports/typing-patterns-vsec-validation.json` và
 `reports/typing-patterns-candidate-validation.json`. Có thể lặp lại phép đo
@@ -797,6 +804,11 @@ Trên mẫu 200 câu Wikipedia validation (seed 73), F1 sửa lỗi là 66,67% s
 từ đúng giữ nguyên 0,346%. Kết quả được lưu tại
 `reports/typing-patterns-wiki-validation-sample.json`. Đây là một đánh đổi
 nhỏ cần theo dõi khi huấn luyện và chọn ngưỡng ở vòng sau.
+
+Vòng mở rộng `w` và xem lại ngữ cảnh giữ nguyên F1 trên hai tập validation
+thật so với bản sửa lỗi gõ ngay trước đó; lợi ích của vòng này là độ phủ thêm
+cho các lỗi gõ nặng. Hai câu kiểm tra nhiều lỗi trong giao diện đã được thử
+lại với cấu hình mặc định và sửa đúng toàn câu.
 
 Giới hạn hiện tại: chuỗi Telex gõ sai thêm một ký tự không theo quy tắc, lỗi
 tách/dính token và từ ngoài từ điển train có thể vẫn không sửa được. Chưa huấn

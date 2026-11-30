@@ -66,25 +66,68 @@ def collapse_runs(token: str, *, max_variants: int = 32) -> set[str]:
     return variants
 
 
+def diacritic_skeleton(token: str) -> str:
+    decomposed = unicodedata.normalize("NFD", token.casefold())
+    return "".join(
+        char for char in decomposed if not unicodedata.combining(char)
+    ).replace("đ", "d")
+
+
+def has_long_repeat(token: str) -> bool:
+    return any(
+        token[index] == token[index + 1] == token[index + 2]
+        for index in range(len(token) - 2)
+    )
+
+
+def relocate_trailing_w(key: str) -> set[str]:
+    """Accept w typed after a syllable rather than immediately after its vowel."""
+    tone = key[-1] if key and key[-1] in _TONES.values() else ""
+    stem = key[:-1] if tone else key
+    if not stem.endswith("w"):
+        return set()
+    stem = stem[:-1]
+    return {
+        stem[: index + 1] + "w" + stem[index + 1 :] + tone
+        for index, char in enumerate(stem)
+        if char in "aou"
+    }
+
+
 class TypingPatternIndex:
     """Index only words observed in training; no hand-written corrections."""
 
     def __init__(self, frequencies: Mapping[str, int]) -> None:
         self.frequencies = frequencies
         by_key: dict[str, set[str]] = defaultdict(set)
+        by_skeleton: dict[str, set[str]] = defaultdict(set)
         for word in frequencies:
             if word.isalpha() and not word.isascii():
+                by_skeleton[diacritic_skeleton(word)].add(word)
                 for key in telex_keys(word):
                     if key.isascii():
                         by_key[key].add(word)
         self.by_key = by_key
+        self.by_skeleton = by_skeleton
 
-    def lookup(self, token: str, *, top_k: int = 20) -> list[str]:
+    def lookup(self, token: str, *, top_k: int = 20) -> list[tuple[str, str]]:
         folded = token.casefold()
         variants = collapse_runs(folded)
-        found = {variant for variant in variants if variant in self.frequencies}
+        found = {
+            variant: "repeat" for variant in variants if variant in self.frequencies
+        }
         if folded.isascii() and folded.isalpha():
-            for key in {folded, *variants}:
-                found.update(self.by_key.get(key, ()))
-        found.discard(folded)
-        return sorted(found, key=lambda word: (-self.frequencies[word], word))[:top_k]
+            keys = {folded, *variants}
+            keys.update(
+                alternate for key in tuple(keys) for alternate in relocate_trailing_w(key)
+            )
+            for key in keys:
+                for word in self.by_key.get(key, ()):
+                    found[word] = "telex"
+            if has_long_repeat(folded):
+                for variant in variants:
+                    for word in self.by_skeleton.get(variant, ()):
+                        found.setdefault(word, "skeleton")
+        found.pop(folded, None)
+        words = sorted(found, key=lambda word: (-self.frequencies[word], word))[:top_k]
+        return [(word, found[word]) for word in words]

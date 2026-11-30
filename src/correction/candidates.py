@@ -29,6 +29,7 @@ class Candidate:
     edit_score: float
     frequency_score: float
     typing_bonus: float = 0.0
+    typing_kind: str = ""
 
     def to_dict(self) -> dict[str, str | int | float]:
         return asdict(self)
@@ -128,7 +129,7 @@ class CandidateGenerator:
         )
         result = candidates[:top_k]
         if self.typing_index is not None and token.casefold() not in self.frequencies:
-            for word in self.typing_index.lookup(token, top_k=top_k):
+            for word, kind in self.typing_index.lookup(token, top_k=top_k):
                 distance = self.distance_function(token.casefold(), word)
                 corrected = Candidate(
                     token=word,
@@ -137,6 +138,7 @@ class CandidateGenerator:
                     edit_score=-distance / max(len(token), len(word), 1),
                     frequency_score=math.log1p(self.frequencies[word]),
                     typing_bonus=3.0,
+                    typing_kind=kind,
                 )
                 result = [candidate for candidate in result if candidate.token != word]
                 result.append(corrected)

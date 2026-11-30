@@ -11,6 +11,16 @@
       "cases": 40,
       "baseline_top20_hits": 13,
       "upgraded_top20_hits": 40
+    },
+    "late_w": {
+      "cases": 40,
+      "baseline_top20_hits": 0,
+      "upgraded_top20_hits": 39
+    },
+    "repeat_without_diacritics": {
+      "cases": 40,
+      "baseline_top20_hits": 0,
+      "upgraded_top20_hits": 40
     }
   }
 }

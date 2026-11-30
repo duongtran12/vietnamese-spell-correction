@@ -13,6 +13,7 @@ import torch
 
 from src.correction.candidates import Candidate, CandidateGenerator
 from src.correction.ranker import CandidateRanker, RankedCandidate
+from src.correction.typing_patterns import has_long_repeat
 from src.data.normalize import TokenSpan, normalize_text, tokenize_with_spans
 from src.models.bilstm_detector import BiLSTMDetector, BiLSTMDetectorConfig
 from src.models.trigram_lm import TrigramLanguageModel
@@ -213,7 +214,11 @@ class SpellingCorrectionPipeline:
                     not rare_recheck
                     or suggestions[0].frequency >= self.rare_candidate_min_frequency
                 )
-                if has_sufficient_margin and candidate_is_common_enough:
+                if (
+                    has_sufficient_margin
+                    and candidate_is_common_enough
+                    and suggestions[0].typing_kind != "skeleton"
+                ):
                     applied_token = suggestions[0].token
                     corrected_tokens[token_index] = applied_token
 
@@ -231,6 +236,59 @@ class SpellingCorrectionPipeline:
                     changed=applied_token != original_token,
                 )
             )
+
+        # A missing tone after a long key repeat is ambiguous. Revisit it only
+        # after a nearby word has been corrected, so the trigram sees that word.
+        if self.candidate_generator.typing_index is not None:
+            for token_index, confidence in enumerate(probabilities):
+                original_token = original_tokens[token_index]
+                if (
+                    corrected_tokens[token_index] != original_token
+                    or not has_long_repeat(original_token)
+                    or not original_token.isalpha()
+                    or original_token.casefold() in self.candidate_generator.frequencies
+                    or confidence < (self.rare_token_recheck_confidence or self.detector_threshold)
+                    or not any(
+                        corrected_tokens[neighbor] != original_tokens[neighbor]
+                        for neighbor in range(
+                            max(0, token_index - 2),
+                            min(len(original_tokens), token_index + 3),
+                        )
+                        if neighbor != token_index
+                    )
+                ):
+                    continue
+                candidates = self._candidate_pool(original_token)
+                ranked = self.ranker.rank(
+                    corrected_tokens, token_index, candidates, top_k=len(candidates)
+                )
+                suggestions = self._display_suggestions(original_token, ranked)
+                if len(suggestions) < 2:
+                    continue
+                best = suggestions[0]
+                margin = best.total_score - suggestions[1].total_score
+                if (
+                    best.typing_kind != "skeleton"
+                    or best.frequency < self.rare_candidate_min_frequency
+                    or margin < 0.3
+                ):
+                    continue
+                corrected_tokens[token_index] = best.token
+                revised = TokenDecision(
+                    token_index=token_index,
+                    original_token=original_token,
+                    detector_confidence=float(confidence),
+                    suggestions=tuple(suggestions),
+                    applied_token=best.token,
+                    rank_margin=margin,
+                    changed=True,
+                )
+                decisions = [
+                    decision for decision in decisions
+                    if decision.token_index != token_index
+                ]
+                decisions.append(revised)
+        decisions.sort(key=lambda decision: decision.token_index)
 
         return CorrectionResult(
             original_tokens=original_tokens,

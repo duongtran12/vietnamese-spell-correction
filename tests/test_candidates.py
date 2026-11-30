@@ -49,7 +49,8 @@ def test_candidate_generator_cache_returns_an_independent_list() -> None:
 
 def test_typing_patterns_cover_repeated_keys_and_unconverted_telex() -> None:
     generator = CandidateGenerator(
-        {"hôm": 50, "trời": 40, "lắm": 30, "điện": 20, "đẹp": 10},
+        {"hôm": 50, "trời": 40, "lắm": 30, "điện": 20, "đẹp": 10,
+         "Hưng": 25, "giỏi": 22, "giới": 100},
         enable_typing_patterns=True,
     )
 
@@ -59,8 +60,18 @@ def test_typing_patterns_cover_repeated_keys_and_unconverted_telex() -> None:
         ("lắmm", "lắm"),
         ("ddieenj", "điện"),
         ("đẹpppp", "đẹp"),
+        ("Hungww", "Hưng"),
+        ("gioiiiii", "giỏi"),
     ):
         assert expected in [candidate.token for candidate in generator.generate(typo)]
+    assert next(
+        candidate.typing_kind for candidate in generator.generate("gioiiiii")
+        if candidate.token == "giỏi"
+    ) == "skeleton"
+    assert next(
+        candidate.typing_kind for candidate in generator.generate("Hungww")
+        if candidate.token == "Hưng"
+    ) == "telex"
 
 
 def test_typing_patterns_leave_known_words_alone() -> None:

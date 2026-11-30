@@ -20,6 +20,7 @@ class RankedCandidate:
     context_log_probability: float
     total_score: float
     typing_bonus: float = 0.0
+    typing_kind: str = ""
 
     def to_dict(self) -> dict[str, str | int | float]:
         return asdict(self)
@@ -97,6 +98,7 @@ class CandidateRanker:
                     context_log_probability=context_score,
                     total_score=total_score,
                     typing_bonus=candidate.typing_bonus,
+                    typing_kind=candidate.typing_kind,
                 )
             )
 
