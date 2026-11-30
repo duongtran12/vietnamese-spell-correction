@@ -201,7 +201,7 @@ class SpellingCorrectionPipeline:
                         and not original_is_known
                         and suggestions[0].frequency >= self.rare_candidate_min_frequency
                     ):
-                        required_margin = min(required_margin, 2.5)
+                        required_margin = min(required_margin, 2.2)
                 has_sufficient_margin = (
                     rank_margin is None or rank_margin >= required_margin
                 )

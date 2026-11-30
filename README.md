@@ -781,9 +781,9 @@ từ đã có trong từ điển train không nhận thêm ưu tiên lỗi gõ. 
 sách thay thế cố định cho các câu demo và không dùng dữ liệu validation/test
 để lập chỉ mục.
 
-Trên **810 câu VSEC validation**, F1 sửa lỗi tăng từ 44,74% lên 45,24%, độ
-đúng cả câu từ 27,41% lên 28,02%; tỷ lệ sửa nhầm từ đúng là 0,257% (trước đó
-0,253%). Trên 80 lỗi gõ tạo theo quy tắc từ các từ sạch trong **Wikipedia
+Trên **810 câu VSEC validation**, F1 sửa lỗi tăng từ 44,74% lên 45,27%, độ
+đúng cả câu từ 27,41% lên 27,90%; tỷ lệ sửa nhầm từ đúng giữ nguyên 0,253%.
+Trên 80 lỗi gõ tạo theo quy tắc từ các từ sạch trong **Wikipedia
 validation** (seed 73), tỷ lệ có đáp án trong Top-20 tăng từ 0/40 lên 40/40
 với lặp phím và từ 13/40 lên 40/40 với Telex. Đây là phép đo *độ phủ ứng
 viên*, chưa phải độ chính xác sửa cả câu; báo cáo nằm ở
