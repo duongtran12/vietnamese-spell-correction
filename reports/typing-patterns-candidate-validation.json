@@ -1,0 +1,16 @@
+{
+  "seed": 73,
+  "split": "validation",
+  "metrics": {
+    "repeat": {
+      "cases": 40,
+      "baseline_top20_hits": 0,
+      "upgraded_top20_hits": 40
+    },
+    "telex": {
+      "cases": 40,
+      "baseline_top20_hits": 13,
+      "upgraded_top20_hits": 40
+    }
+  }
+}

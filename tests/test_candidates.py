@@ -46,3 +46,27 @@ def test_candidate_generator_cache_returns_an_independent_list() -> None:
 
     assert [candidate.token for candidate in second] == ["học", "họp"]
 
+
+def test_typing_patterns_cover_repeated_keys_and_unconverted_telex() -> None:
+    generator = CandidateGenerator(
+        {"hôm": 50, "trời": 40, "lắm": 30, "điện": 20, "đẹp": 10},
+        enable_typing_patterns=True,
+    )
+
+    for typo, expected in (
+        ("hoommmmm", "hôm"),
+        ("troiwff", "trời"),
+        ("lắmm", "lắm"),
+        ("ddieenj", "điện"),
+        ("đẹpppp", "đẹp"),
+    ):
+        assert expected in [candidate.token for candidate in generator.generate(typo)]
+
+
+def test_typing_patterns_leave_known_words_alone() -> None:
+    generator = CandidateGenerator(
+        {"trời": 40, "trong": 20, "trongg": 1},
+        enable_typing_patterns=True,
+    )
+    assert all(candidate.typing_bonus == 0 for candidate in generator.generate("trongg"))
+

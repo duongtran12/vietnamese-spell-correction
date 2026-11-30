@@ -11,6 +11,7 @@ from src.correction.edit_distance import (
     damerau_levenshtein_distance,
     levenshtein_distance,
 )
+from src.correction.typing_patterns import TypingPatternIndex
 
 
 DistanceFunction = Callable[[str, str], int]
@@ -27,6 +28,7 @@ class Candidate:
     frequency: int
     edit_score: float
     frequency_score: float
+    typing_bonus: float = 0.0
 
     def to_dict(self) -> dict[str, str | int | float]:
         return asdict(self)
@@ -57,6 +59,7 @@ class CandidateGenerator:
         short_token_max_length: int = 4,
         short_token_max_distance: int = 1,
         long_token_max_distance: int = 2,
+        enable_typing_patterns: bool = False,
     ) -> None:
         if distance not in DISTANCE_FUNCTIONS:
             raise ValueError(f"unsupported distance function: {distance}")
@@ -72,6 +75,7 @@ class CandidateGenerator:
         self.short_token_max_length = short_token_max_length
         self.short_token_max_distance = short_token_max_distance
         self.long_token_max_distance = long_token_max_distance
+        self.typing_index = TypingPatternIndex(self.frequencies) if enable_typing_patterns else None
         self._tokens_by_length: dict[int, list[str]] = defaultdict(list)
         self._generation_cache: dict[tuple[str, int], tuple[Candidate, ...]] = {}
         for token in sorted(self.frequencies):
@@ -122,7 +126,21 @@ class CandidateGenerator:
                 candidate.token,
             )
         )
-        result = tuple(candidates[:top_k])
+        result = candidates[:top_k]
+        if self.typing_index is not None and token.casefold() not in self.frequencies:
+            for word in self.typing_index.lookup(token, top_k=top_k):
+                distance = self.distance_function(token.casefold(), word)
+                corrected = Candidate(
+                    token=word,
+                    distance=distance,
+                    frequency=self.frequencies[word],
+                    edit_score=-distance / max(len(token), len(word), 1),
+                    frequency_score=math.log1p(self.frequencies[word]),
+                    typing_bonus=3.0,
+                )
+                result = [candidate for candidate in result if candidate.token != word]
+                result.append(corrected)
+        result = tuple(result)
         self._generation_cache[cache_key] = result
         return list(result)
 

@@ -196,6 +196,12 @@ class SpellingCorrectionPipeline:
                     )
                 if rare_recheck:
                     required_margin = max(required_margin, self.rare_token_rank_margin)
+                    if (
+                        suggestions[0].typing_bonus > 0
+                        and not original_is_known
+                        and suggestions[0].frequency >= self.rare_candidate_min_frequency
+                    ):
+                        required_margin = min(required_margin, 2.5)
                 has_sufficient_margin = (
                     rank_margin is None or rank_margin >= required_margin
                 )
@@ -271,7 +277,7 @@ class SpellingCorrectionPipeline:
         by_token: dict[str, Candidate] = {}
         for candidate in generated:
             existing = by_token.get(candidate.token)
-            if existing is None or (
+            if existing is None or candidate.typing_bonus > existing.typing_bonus or (
                 candidate.distance,
                 -candidate.frequency,
             ) < (
@@ -352,6 +358,7 @@ class SpellingCorrectionPipeline:
         short_token_max_length: int = 4,
         short_token_max_distance: int = 1,
         long_token_max_distance: int = 2,
+        enable_typing_patterns: bool = False,
         device: torch.device | None = None,
     ) -> "SpellingCorrectionPipeline":
         checkpoint = torch.load(
@@ -383,6 +390,7 @@ class SpellingCorrectionPipeline:
             short_token_max_length=short_token_max_length,
             short_token_max_distance=short_token_max_distance,
             long_token_max_distance=long_token_max_distance,
+            enable_typing_patterns=enable_typing_patterns,
         )
 
         with Path(trigram_artifact).open("r", encoding="utf-8") as handle:
@@ -437,6 +445,8 @@ def _restore_case_pattern(original: str, candidate: str) -> str:
         return candidate.upper()
     if original.istitle():
         return candidate[:1].upper() + candidate[1:].lower()
+    if original.islower():
+        return candidate.lower()
     return candidate
 
 

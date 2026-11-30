@@ -19,6 +19,7 @@ class RankedCandidate:
     frequency_score: float
     context_log_probability: float
     total_score: float
+    typing_bonus: float = 0.0
 
     def to_dict(self) -> dict[str, str | int | float]:
         return asdict(self)
@@ -54,6 +55,7 @@ class CandidateRanker:
             "frequency": candidate.frequency_score,
             "keep": float(candidate.token == original),
             "same_skeleton": float(skeleton(candidate.token) == skeleton(original)),
+            "typing_bonus": candidate.typing_bonus,
         }
 
     def rank(
@@ -77,6 +79,7 @@ class CandidateRanker:
                     self.context_weight * context_score
                     + self.edit_weight * candidate.edit_score
                     + self.frequency_weight * candidate.frequency_score
+                    + candidate.typing_bonus
                 )
             else:
                 features = self.features(tokens[token_index], candidate, context_score)
@@ -93,6 +96,7 @@ class CandidateRanker:
                     frequency_score=candidate.frequency_score,
                     context_log_probability=context_score,
                     total_score=total_score,
+                    typing_bonus=candidate.typing_bonus,
                 )
             )
 

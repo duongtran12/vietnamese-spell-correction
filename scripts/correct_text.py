@@ -77,6 +77,7 @@ def main() -> None:
             candidate_config.get("short_token_max_distance", 1)
         ),
         long_token_max_distance=int(candidate_config.get("long_token_max_distance", 2)),
+        enable_typing_patterns=bool(inference_config.get("enable_typing_patterns", False)),
         device=torch.device(args.device),
     )
     result = pipeline.correct_text(args.text)

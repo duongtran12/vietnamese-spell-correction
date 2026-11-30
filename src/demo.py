@@ -84,6 +84,7 @@ def suggestion_rows(decision: TokenDecision) -> list[dict[str, Any]]:
             "Tổng điểm": round(suggestion.total_score, 4),
             "Ngữ cảnh": round(suggestion.context_log_probability, 4),
             "Edit score": round(suggestion.edit_score, 4),
+            "Lỗi gõ": round(suggestion.typing_bonus, 4),
             "Tần suất": suggestion.frequency,
             "Khoảng cách": suggestion.distance,
         }

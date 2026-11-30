@@ -34,6 +34,7 @@ def test_ranker_returns_explainable_score_components() -> None:
         "frequency_score",
         "context_log_probability",
         "total_score",
+        "typing_bonus",
     }
 
 

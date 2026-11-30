@@ -33,8 +33,8 @@ MIXED_TRIGRAM = ROOT / "artifacts/viwiki-vsec-mixed-trigram.json"
 DEFAULT_TRIGRAM = MIXED_TRIGRAM if MIXED_TRIGRAM.is_file() else BASE_TRIGRAM
 BASE_REPORT = ROOT / "reports/viwiki-20261101-expanded-2000-end-to-end-validation.json"
 ADAPTED_REPORT = ROOT / "reports/rare-token-rescue-validation-sample.json"
-MIXED_VSEC_REPORT = ROOT / "reports/vsec-pool20-t08-full-validation.json"
-MIXED_WIKI_REPORT = ROOT / "reports/wiki-pool20-t08-validation-sample.json"
+MIXED_VSEC_REPORT = ROOT / "reports/typing-patterns-vsec-validation.json"
+MIXED_WIKI_REPORT = ROOT / "reports/typing-patterns-wiki-validation-sample.json"
 DEFAULT_EXAMPLE = "Hộm nay tôi đi hộc xử lý ngôn ngử tự nhiên."
 
 
@@ -93,6 +93,7 @@ def load_pipeline(
             candidate_config.get("short_token_max_distance", 1)
         ),
         long_token_max_distance=int(candidate_config.get("long_token_max_distance", 2)),
+        enable_typing_patterns=bool(inference_config.get("enable_typing_patterns", False)),
         device=torch.device("cpu"),
     )
 

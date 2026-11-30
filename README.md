@@ -770,6 +770,38 @@ trong giao diện được đo trên toàn bộ 810 câu validation, chưa phả
 giúp sửa toàn bộ câu ví dụ mặc định, cùng kết quả tăng trên VSEC và đánh đổi
 nhỏ về sửa nhầm trên Wikipedia.
 
+### Mở rộng lỗi gõ lặp và chuỗi Telex chưa chuyển đổi
+
+`configs/inference_vsec_adapted.yaml` bật `enable_typing_patterns`. Bộ sinh ứng
+viên giờ rút gọn chuỗi ký tự bị lặp và tra các dạng gõ Telex tương ứng với **mọi
+từ trong từ điển train**. Ví dụ, chuỗi gõ `ddang`, `tieengs` hoặc lặp nhiều
+phím có thể tìm lại từ đích dù khoảng cách Damerau–Levenshtein vượt quá 2.
+Ứng viên vẫn được chấm bằng trigram và chỉ tự áp dụng khi vượt ngưỡng điểm;
+từ đã có trong từ điển train không nhận thêm ưu tiên lỗi gõ. Không có danh
+sách thay thế cố định cho các câu demo và không dùng dữ liệu validation/test
+để lập chỉ mục.
+
+Trên **810 câu VSEC validation**, F1 sửa lỗi tăng từ 44,74% lên 45,24%, độ
+đúng cả câu từ 27,41% lên 28,02%; tỷ lệ sửa nhầm từ đúng là 0,257% (trước đó
+0,253%). Trên 80 lỗi gõ tạo theo quy tắc từ các từ sạch trong **Wikipedia
+validation** (seed 73), tỷ lệ có đáp án trong Top-20 tăng từ 0/40 lên 40/40
+với lặp phím và từ 13/40 lên 40/40 với Telex. Đây là phép đo *độ phủ ứng
+viên*, chưa phải độ chính xác sửa cả câu; báo cáo nằm ở
+`reports/typing-patterns-vsec-validation.json` và
+`reports/typing-patterns-candidate-validation.json`. Có thể lặp lại phép đo
+ứng viên bằng `python -m scripts.evaluate_typing_candidates` với tham số
+`--data` (Wikipedia validation), `--vocabulary` và `--output`.
+
+Trên mẫu 200 câu Wikipedia validation (seed 73), F1 sửa lỗi là 66,67% so với
+67,54% trước thay đổi (76 thay vì 77 từ sửa đúng trên 127 lỗi); tỷ lệ sửa nhầm
+từ đúng giữ nguyên 0,346%. Kết quả được lưu tại
+`reports/typing-patterns-wiki-validation-sample.json`. Đây là một đánh đổi
+nhỏ cần theo dõi khi huấn luyện và chọn ngưỡng ở vòng sau.
+
+Giới hạn hiện tại: chuỗi Telex gõ sai thêm một ký tự không theo quy tắc, lỗi
+tách/dính token và từ ngoài từ điển train có thể vẫn không sửa được. Chưa huấn
+luyện lại BiLSTM cho loại lỗi mới; thay đổi ở bước tạo và xếp hạng ứng viên.
+
 ### Mốc 14 — Baseline và ablation study
 
 Đã chạy các ablation trên validation dedup, không sử dụng test:
