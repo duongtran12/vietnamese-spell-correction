@@ -1,0 +1,13 @@
+{
+  "seed": 73,
+  "fit_split": "train",
+  "base_records": 6819,
+  "augmented_records": 4000,
+  "operations": {
+    "late_w": 1000,
+    "plain_repeat": 1000,
+    "repeat": 1000,
+    "telex": 1000
+  },
+  "vocabulary_file": "vocabulary.json"
+}

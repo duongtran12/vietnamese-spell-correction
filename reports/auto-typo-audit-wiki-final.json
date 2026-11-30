@@ -1,0 +1,305 @@
+{
+  "split": "validation",
+  "seed": 73,
+  "per_operation": 12,
+  "min_train_frequency": 20,
+  "metrics": {
+    "delete": {
+      "cases": 12,
+      "target_in_pool": 11,
+      "detector_at_0_25": 10,
+      "detector_at_0_8": 8,
+      "correct": 8,
+      "unchanged": 4,
+      "failure_candidate": 1,
+      "failure_detection": 2,
+      "failure_ranking_or_gate": 1,
+      "accuracy": 0.6666666666666666,
+      "failures": [
+        {
+          "input": "Trong một báo cáo của Oxfam America , công nhân lò mổ không được nghỉ phép , thường xuyên phải mặc tã và được trả dưới mức lương tối thiểu Công nhân ở lò mổ Mỹ có nguy cơ bị thương tn cao gấp ba lần so với công nhân bình thường của Mỹ .",
+          "expected": "tổn",
+          "actual": "tn",
+          "confidence": 0.9972,
+          "reason": "candidate"
+        },
+        {
+          "input": "Xiaomi trưng bày Mi 5 gốm sứ vào ngày 24 táng 2 tại MWC 2016 .",
+          "expected": "tháng",
+          "actual": "táng",
+          "confidence": 0.0051,
+          "reason": "detection"
+        },
+        {
+          "input": "Motoori Norinaga nói rằng mono no aware là khái niệm quan trọng \" như mộ khái niệm cơ bản để hiểu được miyabi \" .",
+          "expected": "một",
+          "actual": "mộ",
+          "confidence": 0.225,
+          "reason": "detection"
+        },
+        {
+          "input": "Các đội được chia vị tí theo IBAF World Rankings .",
+          "expected": "trí",
+          "actual": "tí",
+          "confidence": 0.5673,
+          "reason": "ranking_or_gate"
+        }
+      ]
+    },
+    "insert": {
+      "cases": 12,
+      "target_in_pool": 12,
+      "detector_at_0_25": 12,
+      "detector_at_0_8": 11,
+      "unchanged": 4,
+      "failure_ranking_or_gate": 4,
+      "correct": 8,
+      "accuracy": 0.6666666666666666,
+      "failures": [
+        {
+          "input": "Năm 1329 , người Byzantine chiếm được các đảo Chios và vào năm 1335 chiếm được đảoô Lesbos việc chiếm các lãnh thổ của họ chứng tỏ tiềm năng mà người Byzantine có được vào thời Andronikos III .",
+          "expected": "đảo",
+          "actual": "đảoô",
+          "confidence": 0.9562,
+          "reason": "ranking_or_gate"
+        },
+        {
+          "input": "Ngỗng bay ( = Nbgỗng Steinbacher )",
+          "expected": "Ngỗng",
+          "actual": "Nbgỗng",
+          "confidence": 0.9437,
+          "reason": "ranking_or_gate"
+        },
+        {
+          "input": "đNgỗng Arzamas ( Арзамасская )",
+          "expected": "Ngỗng",
+          "actual": "đNgỗng",
+          "confidence": 0.9682,
+          "reason": "ranking_or_gate"
+        },
+        {
+          "input": "Khi rời đi , Kate tấn công người hộ tống mìgnh và đuổi theo Bauer , người đã giải thoát một tù nhân khác ra khỏi Đơn vị đặc biệt , đó là Chloe O ' Brian .",
+          "expected": "mình",
+          "actual": "mìgnh",
+          "confidence": 0.9919,
+          "reason": "ranking_or_gate"
+        }
+      ]
+    },
+    "substitute": {
+      "cases": 12,
+      "target_in_pool": 12,
+      "detector_at_0_25": 11,
+      "detector_at_0_8": 8,
+      "unchanged": 5,
+      "failure_ranking_or_gate": 4,
+      "failure_detection": 1,
+      "correct": 7,
+      "accuracy": 0.5833333333333334,
+      "failures": [
+        {
+          "input": "Trong thai Nhật thuộc , các quý tộc giàu có của Hàn Quốc buộc phải di dân và bán hết tài sản , khu buôn bán vào thời điểm trở thành nơi kinh doanh đồ cổ .",
+          "expected": "thời",
+          "actual": "thai",
+          "confidence": 0.584,
+          "reason": "ranking_or_gate"
+        },
+        {
+          "input": "Ngày Cá tháng Tư năm 1957 đài BBC lên sóng ở chương trình Panorama phóng sự về một gia đình ở bang Ticino miền nam Thụy Sĩ thu hoạch một vụ spaghetti bội thu sai một mùa đông dịu êm .",
+          "expected": "sau",
+          "actual": "sai",
+          "confidence": 0.0064,
+          "reason": "detection"
+        },
+        {
+          "input": "Thiết bị này xuất xưởng với Android 2 . 3 . 6 ( Gingerbread ) nhưng có thể được chanh thức nâng cấp lên Android 4 . 1 . 2 ( Jelly Bean ) .",
+          "expected": "chính",
+          "actual": "chanh",
+          "confidence": 0.7485,
+          "reason": "ranking_or_gate"
+        },
+        {
+          "input": "Tín hiệu đồng phát sóng độ nét cao 1080i của Comedy Central được bắt đầu năm 2009 và có mặt trêu tất cả các nhà cung cấp truyền hình cáp và truyền hình vệ tinh lớn .",
+          "expected": "trên",
+          "actual": "trêu",
+          "confidence": 0.3011,
+          "reason": "ranking_or_gate"
+        }
+      ]
+    },
+    "transpose": {
+      "cases": 12,
+      "target_in_pool": 12,
+      "detector_at_0_25": 12,
+      "detector_at_0_8": 12,
+      "correct": 10,
+      "unchanged": 2,
+      "failure_ranking_or_gate": 2,
+      "accuracy": 0.8333333333333334,
+      "failures": [
+        {
+          "input": "Kem tơưi được dùng phủ lên trên sundae , sữa lắc , lassi , eggnog , bánh ngọt , hoa quả như dâu tây , việt quất , đào v . v .",
+          "expected": "tươi",
+          "actual": "tơưi",
+          "confidence": 0.8113,
+          "reason": "ranking_or_gate"
+        },
+        {
+          "input": "Cách đây khoảng 2 tháng bị kẻ lạ đột nhập bắt mất ba cno ( 2 con chim trống và một con chim mái ) .",
+          "expected": "con",
+          "actual": "cno",
+          "confidence": 0.9895,
+          "reason": "ranking_or_gate"
+        }
+      ]
+    },
+    "diacritic": {
+      "cases": 12,
+      "target_in_pool": 12,
+      "detector_at_0_25": 10,
+      "detector_at_0_8": 9,
+      "unchanged": 4,
+      "failure_detection": 2,
+      "correct": 7,
+      "wrong_change": 1,
+      "failure_ranking_or_gate": 3,
+      "accuracy": 0.5833333333333334,
+      "failures": [
+        {
+          "input": "Nhóm phiến quân Symkaria đã vu khống Doctor Doom là kẻ phá hủy trạm vũ trụ Antlion , khiến hắn bị truy sát và bỏ mạng trên đường trộn chạy .",
+          "expected": "trốn",
+          "actual": "trộn",
+          "confidence": 0.0228,
+          "reason": "detection"
+        },
+        {
+          "input": "Qua các đợt khai quật đã tìm thấy 6 mảnh gốm có chữ \" 天長府制 \" ( Thiên Trường Phủ chế ) cho phép suy đoán có thể quanh Phủ Thiên Trường chính là nơi \" xuất phát điểm \" của gốm hoa nâu ; đồng thời là nơi sản xuất các sản phẩm gỗm cao cấp cùng với Thăng Long , Tam Thọ , Thanh Hoa .",
+          "expected": "gốm",
+          "actual": "gỗ",
+          "confidence": 0.9914,
+          "reason": "ranking_or_gate"
+        },
+        {
+          "input": "Một số thanh niên gần đó đã lên bắt con công này nhưng không được do chim bay quanh quẩn trên sân thượng , mái nhà nhà dân , thấy động , chim công bay sang và len lỏi vào bụi cây của mái nhà bỏ hoang gần đó kiếm ăn và đững ở đây nhiều giờ đồng hồ",
+          "expected": "đứng",
+          "actual": "đững",
+          "confidence": 0.9728,
+          "reason": "ranking_or_gate"
+        },
+        {
+          "input": "Ngồng Suchovy ( Suchovská hus )",
+          "expected": "Ngỗng",
+          "actual": "Ngồng",
+          "confidence": 0.9699,
+          "reason": "ranking_or_gate"
+        }
+      ]
+    },
+    "repeat": {
+      "cases": 12,
+      "target_in_pool": 12,
+      "detector_at_0_25": 12,
+      "detector_at_0_8": 12,
+      "correct": 12,
+      "accuracy": 1.0,
+      "failures": []
+    },
+    "telex": {
+      "cases": 12,
+      "target_in_pool": 12,
+      "detector_at_0_25": 12,
+      "detector_at_0_8": 11,
+      "correct": 11,
+      "wrong_change": 1,
+      "failure_ranking_or_gate": 1,
+      "accuracy": 0.9166666666666666,
+      "failures": [
+        {
+          "input": "taij Hoa Kỳ , Bộ Nông nghiệp Hoa Kỳ ( USDA ) quy định các phương pháp giết mổ gia súc được chấp thuận Úc có một Quy trình giết mổ theo đúng tiêu chuẩn Australia diễn ra nghiêm ngặt với nhiều bước , đặc biệt chú trọng tới việc giảm nguy cơ chấn thương , đau đớn cho con vật .",
+          "expected": "Tại",
+          "actual": "tại",
+          "confidence": 0.994,
+          "reason": "ranking_or_gate"
+        }
+      ]
+    },
+    "late_w": {
+      "cases": 12,
+      "target_in_pool": 12,
+      "detector_at_0_25": 12,
+      "detector_at_0_8": 10,
+      "correct": 9,
+      "wrong_change": 3,
+      "failure_ranking_or_gate": 3,
+      "accuracy": 0.75,
+      "failures": [
+        {
+          "input": "dducwws , Áo và Thụy Sĩ",
+          "expected": "Đức",
+          "actual": "đức",
+          "confidence": 0.9477,
+          "reason": "ranking_or_gate"
+        },
+        {
+          "input": "Hadid đã xuất hiện trên trang bìa tạp chí Vogue ( tại Mỹ , Paris , Ý , Anh , dducwws , Nhật Bản , Tây Ban Nha , Úc , Brazil , Hà Lan , Trung Quốc ) , tạp chí Schön ! , Numéro , W Magazine , Teen Vogue , WSJ Magazine , Elle Canada , Dazed và Harper ' s Bazaar ( USA , Malaysia ) .",
+          "expected": "Đức",
+          "actual": "đức",
+          "confidence": 0.4033,
+          "reason": "ranking_or_gate"
+        },
+        {
+          "input": "Thời Nguyễn Gia Long , Cai bạ cùng Ký lục là 2 quan tham mưu cho Trấn thủ ( Trấn thủ , Cai bạ , Ký lục ) tại các tỉnh miền Trung , và Hiệp trấn ( Hiệp trấn , Cai bạ , Ký lục ) tại các trấn thuộc bacwws thành và thành Gia định , với trách nhiệm trông coi mọi mặt hành chính tại một trấn .",
+          "expected": "Bắc",
+          "actual": "bắc",
+          "confidence": 0.999,
+          "reason": "ranking_or_gate"
+        }
+      ]
+    },
+    "plain_repeat": {
+      "cases": 12,
+      "target_in_pool": 12,
+      "detector_at_0_25": 12,
+      "detector_at_0_8": 12,
+      "correct": 8,
+      "wrong_change": 1,
+      "failure_ranking_or_gate": 4,
+      "unchanged": 3,
+      "accuracy": 0.6666666666666666,
+      "failures": [
+        {
+          "input": "FAW cuppp quốc gia Wales , Football Association of Wales .",
+          "expected": "Cúp",
+          "actual": "cúp",
+          "confidence": 0.9981,
+          "reason": "ranking_or_gate"
+        },
+        {
+          "input": "Điểm phân biệt rõ nhất chính là maooo lông trên đầu chúng .",
+          "expected": "mào",
+          "actual": "maooo",
+          "confidence": 0.9983,
+          "reason": "ranking_or_gate"
+        },
+        {
+          "input": "Gà mái mang nhunggg cặp nhiễm sắc thể bổ sung và nhờ đó quyết định giới tính của gà con .",
+          "expected": "những",
+          "actual": "nhunggg",
+          "confidence": 0.9966,
+          "reason": "ranking_or_gate"
+        },
+        {
+          "input": "Các hiện vật khảo cổ Thời daiiiiii đồ đá cũ và Thời đại đồ đá mới được tìm thấy trong hang động cùng với nền văn hóa Hallstatt .",
+          "expected": "đại",
+          "actual": "daiiiiii",
+          "confidence": 0.9983,
+          "reason": "ranking_or_gate"
+        }
+      ]
+    }
+  },
+  "clean_controls": {
+    "sentences": 24,
+    "wrong_changes": 3
+  }
+}

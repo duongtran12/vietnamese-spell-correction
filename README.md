@@ -742,9 +742,9 @@ Chạy từ thư mục gốc của dự án:
 streamlit run app/streamlit_app.py
 ```
 
-Nếu checkpoint VSEC đã được tạo, demo tự chọn bản thích nghi với lỗi gõ thật
-và dùng `configs/inference_vsec_adapted.yaml` (detector threshold 0,80;
-20 ứng viên).
+Demo ưu tiên checkpoint `viwiki-vsec-typing-augmented-detector.pt` khi có trên
+máy; nếu chưa có, dùng checkpoint VSEC thích nghi trước đó. Cả hai dùng
+`configs/inference_vsec_adapted.yaml` (detector threshold 0,80; 20 ứng viên).
 Nếu có thêm `artifacts/viwiki-vsec-mixed-trigram.json`, demo dùng mô hình
 ngữ cảnh đã học từ cả Wikipedia train và VSEC train.
 Nếu chưa có checkpoint này, demo dùng bản expanded-2000. Các tệp dữ liệu và
@@ -754,6 +754,7 @@ Artifact cho bản thích nghi:
 
 ```text
 artifacts/viwiki-vsec-adapted-detector.pt
+artifacts/viwiki-vsec-typing-augmented-detector.pt  # bản mới, được ưu tiên
 data/processed/viwiki-20261101-expanded-2000/vocabulary.json
 artifacts/viwiki-vsec-mixed-trigram.json
 ```
@@ -810,9 +811,62 @@ thật so với bản sửa lỗi gõ ngay trước đó; lợi ích của vòng
 cho các lỗi gõ nặng. Hai câu kiểm tra nhiều lỗi trong giao diện đã được thử
 lại với cấu hình mặc định và sửa đúng toàn câu.
 
-Giới hạn hiện tại: chuỗi Telex gõ sai thêm một ký tự không theo quy tắc, lỗi
-tách/dính token và từ ngoài từ điển train có thể vẫn không sửa được. Chưa huấn
-luyện lại BiLSTM cho loại lỗi mới; thay đổi ở bước tạo và xếp hạng ứng viên.
+Giới hạn còn lại: chuỗi Telex sai thêm ký tự không theo quy tắc, lỗi tách/dính
+token và từ ngoài từ điển train có thể vẫn không sửa được.
+
+### Vòng cải thiện tự tạo lỗi — 2026-12-01
+
+`scripts/auto_typo_audit.py` tạo lỗi theo 9 nhóm từ **câu sạch trong Wikipedia
+validation**, chạy toàn bộ pipeline rồi ghi cho từng nhóm: số câu sửa đúng,
+độ phủ ứng viên, xác suất phát hiện và lý do thất bại. Dùng cùng `seed=73` và
+12 câu mỗi nhóm để so trước–sau; 24 câu sạch riêng kiểm tra sửa nhầm. Đây là
+bộ thử khám phá, không phải tập test cuối hoặc ước lượng độ chính xác tổng quát.
+
+`scripts/build_typing_train.py` chỉ đọc **VSEC train** và **Wikipedia train**,
+tạo thêm 4.000 câu lỗi (1.000 câu cho mỗi nhóm lặp phím, Telex, `w` gõ muộn,
+lặp phím kèm thiếu dấu). BiLSTM mới được huấn luyện từ khởi tạo ngẫu nhiên
+trên 6.819 câu VSEC train cùng 4.000 câu này; checkpoint và dữ liệu sinh ra
+được Git bỏ qua. Không dùng validation/test để sinh từ điển hoặc huấn luyện.
+
+Từ báo cáo tự động, nhóm phát hiện bộ lọc cũ loại toàn bộ ứng viên sửa chữ
+nếu đã có ứng viên đổi dấu. Bỏ bộ lọc cứng và để trigram chấm đủ ứng viên
+giúp câu `xuất ắc` sửa thành `xuất sắc`. Trên 108 câu lỗi tự tạo, số câu sửa
+đúng của cấu hình cũ là **72**, bản sửa bộ lọc với checkpoint cũ là **82**, và
+checkpoint mới với ngưỡng cuối là **80**; số từ sửa nhầm trong 24 câu sạch tương ứng **4, 3,
+3**. Nhóm sai dấu trong mẫu nhỏ này giảm từ 9/12 xuống 7/12, nên vẫn cần
+theo dõi khi mở rộng dữ liệu.
+
+Trên **810 câu VSEC validation**, checkpoint mới đạt F1 sửa lỗi **58,14%**,
+độ đúng cả câu **40,99%**, tỷ lệ sửa nhầm từ đúng **0,253%**; bản trước vòng
+này là **45,27%**, **27,90%**, **0,253%**. Trên mẫu **200 câu Wikipedia
+validation** (seed 73), F1 sửa lỗi là **68,97%** so với **66,67%** trước vòng
+này; tỷ lệ sửa nhầm là **0,428%** so với **0,346%**. Ngưỡng kiểm tra lại từ
+hiếm 0,15 và biên điểm 2,8 giúp câu ví dụ mặc định sửa đủ `Hộm`, `hộc`,
+`ngử`; việc nới ngưỡng được đo lại trên cả hai bộ validation. Đây đều là số liệu
+validation, chưa dùng tập test cuối. Các báo cáo chi tiết nằm trong
+`reports/auto-typo-*.json` và `reports/typing-augmented-detector-training.json`.
+
+Tái tạo tập train mở rộng và checkpoint:
+
+```powershell
+python -m scripts.build_typing_train --base-train data/processed/vsec/train.jsonl --clean-train data/processed/viwiki-20261101-expanded-2000/train.jsonl --vocabulary data/processed/viwiki-20261101-expanded-2000/vocabulary.json --output data/processed/typing-augmented-train.jsonl --report reports/typing-augmented-train.json --max-augmented 4000
+python -m scripts.train_detector --train data/processed/typing-augmented-train.jsonl --validation data/processed/vsec/validation.jsonl --vocabulary data/processed/viwiki-20261101-expanded-2000/vocabulary.json --config configs/detector_typing_augmented.yaml --checkpoint artifacts/viwiki-vsec-typing-augmented-detector.pt --report reports/typing-augmented-detector-training.json --device cpu
+```
+
+Sau khi có đầy đủ dữ liệu và mô hình ngữ cảnh cục bộ, có thể chạy **một lệnh**
+để lặp lại toàn bộ vòng sinh lỗi, train, đánh giá VSEC/Wikipedia và phân tích
+9 nhóm lỗi:
+
+```powershell
+python -m scripts.run_improvement_cycle
+```
+
+Lệnh này giữ checkpoint đang dùng nếu F1 VSEC không tăng, F1 Wikipedia giảm
+quá 2 điểm phần trăm hoặc tỷ lệ sửa nhầm VSEC tăng quá 0,1 điểm phần trăm.
+Nếu đạt các ngưỡng, nó lưu bản cũ với đuôi `.previous.pt`, cập nhật checkpoint
+mặc định và hai báo cáo validation cho giao diện. Báo cáo chi tiết của vòng
+chạy nằm tại `reports/auto-typo-cycle-summary.json`; việc thêm kiểu lỗi mới
+vào bộ sinh lỗi vẫn cần được lập trình và kiểm tra riêng.
 
 ### Mốc 14 — Baseline và ablation study
 

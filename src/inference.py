@@ -214,10 +214,17 @@ class SpellingCorrectionPipeline:
                     not rare_recheck
                     or suggestions[0].frequency >= self.rare_candidate_min_frequency
                 )
+                skeleton_is_decisive = (
+                    suggestions[0].typing_kind == "skeleton"
+                    and confidence >= self.detector_threshold
+                    and rank_margin is not None
+                    and rank_margin >= 3.3
+                    and suggestions[0].frequency >= self.rare_candidate_min_frequency
+                )
                 if (
                     has_sufficient_margin
                     and candidate_is_common_enough
-                    and suggestions[0].typing_kind != "skeleton"
+                    and (suggestions[0].typing_kind != "skeleton" or skeleton_is_decisive)
                 ):
                     applied_token = suggestions[0].token
                     corrected_tokens[token_index] = applied_token
@@ -343,18 +350,7 @@ class SpellingCorrectionPipeline:
                 -existing.frequency,
             ):
                 by_token[candidate.token] = candidate
-        candidates = list(by_token.values())
-        original_skeleton = _diacritic_skeleton(original_token)
-        diacritic_variants = [
-            candidate
-            for candidate in candidates
-            if candidate.token.casefold() != original_token.casefold()
-            and _diacritic_skeleton(candidate.token) == original_skeleton
-        ]
-        if diacritic_variants:
-            original_candidate = by_token[original_token]
-            return [*diacritic_variants, original_candidate]
-        return candidates
+        return list(by_token.values())
 
     def _display_suggestions(
         self,
@@ -503,6 +499,8 @@ def _restore_case_pattern(original: str, candidate: str) -> str:
         return candidate.upper()
     if original.istitle():
         return candidate[:1].upper() + candidate[1:].lower()
+    if original[:1].isupper() and original[-1:].islower() and has_long_repeat(original):
+        return candidate[:1].upper() + candidate[1:]
     if original.islower():
         return candidate.lower()
     return candidate

@@ -64,6 +64,15 @@ def test_pipeline_keeps_token_when_rank_margin_is_too_small() -> None:
     assert result.decisions[0].suggestions
 
 
+def test_candidate_pool_keeps_letter_edits_when_tone_edits_exist() -> None:
+    pipeline = _pipeline()
+    pipeline.candidate_generator = CandidateGenerator({"ác": 10, "sắc": 5})
+
+    tokens = {candidate.token for candidate in pipeline._candidate_pool("ắc")}
+
+    assert {"ác", "sắc", "ắc"} <= tokens
+
+
 def test_rare_token_recheck_requires_strong_candidate_evidence() -> None:
     pipeline = _pipeline()
     pipeline.detector_threshold = 0.99999

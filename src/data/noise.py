@@ -6,6 +6,8 @@ from dataclasses import dataclass
 import random
 from typing import Sequence
 
+from src.correction.typing_patterns import diacritic_skeleton, telex_keys
+
 
 VIETNAMESE_LETTERS = "aăâbcdđeêghiklmnoôơpqrstuưvxy"
 DIACRITIC_GROUPS = (
@@ -34,7 +36,10 @@ def _build_diacritic_choices() -> dict[str, str]:
 
 
 DIACRITIC_CHOICES = _build_diacritic_choices()
-SUPPORTED_OPERATIONS = {"delete", "insert", "substitute", "transpose", "diacritic"}
+SUPPORTED_OPERATIONS = {
+    "delete", "insert", "substitute", "transpose", "diacritic",
+    "repeat", "telex", "late_w", "plain_repeat",
+}
 
 
 @dataclass(frozen=True)
@@ -59,6 +64,45 @@ def _different_letter(current: str, rng: random.Random) -> str:
     alphabet = VIETNAMESE_LETTERS.upper() if current.isupper() else VIETNAMESE_LETTERS
     choices = alphabet.replace(current, "")
     return rng.choice(choices)
+
+
+def _late_w_key(token: str) -> str | None:
+    for key in sorted(telex_keys(token)):
+        tone = key[-1] if key and key[-1] in "sfrxj" else ""
+        stem = key[:-1] if tone else key
+        if "w" in stem and key.isascii():
+            return stem.replace("w", "", 1) + "ww" + tone
+    return None
+
+
+def corrupt_token(token: str, operation: str, rng: random.Random) -> str | None:
+    """Apply one general typo rule; return None when the rule does not fit."""
+    if operation not in SUPPORTED_OPERATIONS:
+        raise ValueError(f"unsupported noise operation: {operation}")
+    if len(token) < 2 or not token.isalpha():
+        return None
+    if operation == "repeat":
+        index = rng.randrange(len(token))
+        return token[: index + 1] + token[index] * rng.randint(2, 5) + token[index + 1 :]
+    if operation == "telex":
+        keys = sorted(key for key in telex_keys(token) if key.isascii() and key != token.casefold())
+        return rng.choice(keys) if keys else None
+    if operation == "late_w":
+        return _late_w_key(token)
+    if operation == "plain_repeat":
+        plain = diacritic_skeleton(token)
+        if plain == token.casefold() or not plain.isascii():
+            return None
+        return plain + plain[-1] * rng.randint(2, 5)
+    if operation == "transpose" and not any(
+        token[index] != token[index + 1] for index in range(len(token) - 1)
+    ):
+        return None
+    if operation == "diacritic" and not any(
+        character in DIACRITIC_CHOICES for character in token
+    ):
+        return None
+    return _apply_operation(token, operation, rng)
 
 
 def _apply_operation(token: str, operation: str, rng: random.Random) -> str:
@@ -111,6 +155,14 @@ def _compatible_operations(token: str, operations: Sequence[str]) -> list[str]:
         compatible = [operation for operation in compatible if operation != "transpose"]
     if not any(character in DIACRITIC_CHOICES for character in token):
         compatible = [operation for operation in compatible if operation != "diacritic"]
+    if "telex" in compatible and not any(
+        key.isascii() and key != token.casefold() for key in telex_keys(token)
+    ):
+        compatible = [operation for operation in compatible if operation != "telex"]
+    if "late_w" in compatible and _late_w_key(token) is None:
+        compatible = [operation for operation in compatible if operation != "late_w"]
+    if "plain_repeat" in compatible and diacritic_skeleton(token) == token.casefold():
+        compatible = [operation for operation in compatible if operation != "plain_repeat"]
     return compatible
 
 
@@ -159,7 +211,9 @@ def generate_noisy_tokens(
     for token_index in selected_indices:
         clean_token = tokens[token_index]
         operation = rng.choice(operations_by_index[token_index])
-        noisy_token = _apply_operation(clean_token, operation, rng)
+        noisy_token = corrupt_token(clean_token, operation, rng)
+        if noisy_token is None:
+            continue
         noisy_tokens[token_index] = noisy_token
         events.append(
             NoiseEvent(token_index, clean_token, noisy_token, operation)

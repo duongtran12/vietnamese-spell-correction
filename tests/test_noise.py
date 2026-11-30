@@ -1,6 +1,7 @@
 import pytest
+import random
 
-from src.data.noise import generate_noisy_tokens
+from src.data.noise import corrupt_token, generate_noisy_tokens
 
 
 def test_noise_is_reproducible_and_records_metadata() -> None:
@@ -61,4 +62,31 @@ def test_multi_error_noise_varies_count_and_remains_reproducible() -> None:
         for seed in range(20)
     ]
     assert all(len({event.token_index for event in output.events}) == len(output.events) for output in outputs)
+
+
+def test_typing_noise_rules_generate_reproducible_nonempty_errors() -> None:
+    examples = {
+        "repeat": "giỏi",
+        "telex": "tiếng",
+        "late_w": "hưng",
+        "plain_repeat": "đẹp",
+    }
+    for operation, clean in examples.items():
+        first = corrupt_token(clean, operation, random.Random(17))
+        second = corrupt_token(clean, operation, random.Random(17))
+        assert first == second
+        assert first is not None and first != clean
+
+
+def test_typing_noise_flows_into_aligned_training_record() -> None:
+    result = generate_noisy_tokens(
+        ["Tôi", "học", "tiếng", "Việt"],
+        seed=19,
+        sentence_error_probability=1.0,
+        operations=["telex"],
+    )
+
+    assert len(result.events) == 1
+    assert result.events[0].operation == "telex"
+    assert result.tokens[result.events[0].token_index] != result.events[0].clean_token
 

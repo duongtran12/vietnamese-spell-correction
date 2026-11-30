@@ -24,7 +24,11 @@ from src.inference import SpellingCorrectionPipeline
 ROOT = Path(__file__).resolve().parents[1]
 BASE_DETECTOR = ROOT / "artifacts/viwiki-20261101-expanded-2000-detector.pt"
 ADAPTED_DETECTOR = ROOT / "artifacts/viwiki-vsec-adapted-detector.pt"
-DEFAULT_DETECTOR = ADAPTED_DETECTOR if ADAPTED_DETECTOR.is_file() else BASE_DETECTOR
+TYPING_DETECTOR = ROOT / "artifacts/viwiki-vsec-typing-augmented-detector.pt"
+DEFAULT_DETECTOR = next(
+    (path for path in (TYPING_DETECTOR, ADAPTED_DETECTOR, BASE_DETECTOR) if path.is_file()),
+    BASE_DETECTOR,
+)
 DEFAULT_VOCABULARY = (
     ROOT / "data/processed/viwiki-20261101-expanded-2000/vocabulary.json"
 )
@@ -35,6 +39,8 @@ BASE_REPORT = ROOT / "reports/viwiki-20261101-expanded-2000-end-to-end-validatio
 ADAPTED_REPORT = ROOT / "reports/rare-token-rescue-validation-sample.json"
 MIXED_VSEC_REPORT = ROOT / "reports/typing-patterns-vsec-validation.json"
 MIXED_WIKI_REPORT = ROOT / "reports/typing-patterns-wiki-validation-sample.json"
+TYPING_VSEC_REPORT = ROOT / "reports/auto-typo-vsec-final-validation.json"
+TYPING_WIKI_REPORT = ROOT / "reports/auto-typo-wiki-final-validation-sample.json"
 DEFAULT_EXAMPLE = "Hộm nay tôi đi hộc xử lý ngôn ngử tự nhiên."
 
 
@@ -56,7 +62,9 @@ def load_pipeline(
 
     inference_file = (
         "configs/inference_vsec_adapted.yaml"
-        if Path(detector_path).resolve() == ADAPTED_DETECTOR.resolve()
+        if Path(detector_path).resolve() in {
+            ADAPTED_DETECTOR.resolve(), TYPING_DETECTOR.resolve()
+        }
         else "configs/inference.yaml"
     )
     inference_config = _load_yaml(ROOT / inference_file)
@@ -122,6 +130,23 @@ def _result_card(label: str, content: str, *, corrected: bool = False) -> str:
 def _model_info() -> None:
     with st.expander("Về mô hình và độ chính xác"):
         if (
+            DEFAULT_DETECTOR == TYPING_DETECTOR
+            and DEFAULT_TRIGRAM == MIXED_TRIGRAM
+            and TYPING_VSEC_REPORT.is_file()
+            and TYPING_WIKI_REPORT.is_file()
+        ):
+            with TYPING_VSEC_REPORT.open("r", encoding="utf-8") as handle:
+                vsec = json.load(handle)
+            with TYPING_WIKI_REPORT.open("r", encoding="utf-8") as handle:
+                wiki = json.load(handle)
+            first, second = st.columns(2)
+            first.metric("F1 lỗi gõ thật", f"{vsec['correction']['f1']:.2%}")
+            second.metric("F1 Wikipedia", f"{wiki['correction']['f1']:.2%}")
+            st.caption(
+                "VSEC: 810 câu validation. Wikipedia: mẫu 200 câu validation "
+                "(seed 73). Chưa dùng tập test cuối."
+            )
+        elif (
             DEFAULT_DETECTOR == ADAPTED_DETECTOR
             and DEFAULT_TRIGRAM == MIXED_TRIGRAM
             and MIXED_VSEC_REPORT.is_file()
