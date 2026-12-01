@@ -172,3 +172,22 @@ def test_pipeline_keeps_known_word_under_global_margin() -> None:
 
     assert result.corrected_text == "sợi dây"
 
+
+def test_context_recheck_corrects_a_real_word_tone_error() -> None:
+    vocabulary = {"<PAD>": 0, "<UNK>": 1, "quả": 2, "ngon": 3, "ngón": 4}
+    language_model = TrigramLanguageModel().fit(
+        [["quả", "ngon"]] * 20 + [["ngón", "tay"]] * 20
+    )
+    pipeline = SpellingCorrectionPipeline(
+        TokenIdDetector(error_token_id=1),  # type: ignore[arg-type]
+        vocabulary,
+        CandidateGenerator({"quả": 50, "ngon": 50, "ngón": 50}),
+        CandidateRanker(language_model),
+        detector_threshold=0.8,
+        known_word_context_margin=1.0,
+        rare_candidate_min_frequency=20,
+    )
+
+    assert pipeline.correct_text("quả ngón").corrected_text == "quả ngon"
+    assert pipeline.correct_text("quả ngon").corrected_text == "quả ngon"
+

@@ -72,6 +72,8 @@ class SpellingCorrectionPipeline:
         rare_token_max_frequency: int = 10,
         rare_token_rank_margin: float = 2.0,
         rare_candidate_min_frequency: int = 20,
+        typing_recheck_rank_margin: float = 1.8,
+        known_word_context_margin: float | None = None,
         candidate_pool_size: int = 5,
         top_k_suggestions: int = 3,
         device: torch.device | None = None,
@@ -90,8 +92,10 @@ class SpellingCorrectionPipeline:
             raise ValueError("rare token confidence must be between 0 and 1")
         if rare_token_max_frequency < 0 or rare_candidate_min_frequency < 1:
             raise ValueError("rare token frequency bounds must be valid")
-        if rare_token_rank_margin < 0:
+        if rare_token_rank_margin < 0 or typing_recheck_rank_margin < 0:
             raise ValueError("rare token rank margin must be non-negative")
+        if known_word_context_margin is not None and known_word_context_margin < 0:
+            raise ValueError("known word context margin must be non-negative")
         if candidate_pool_size < 1 or top_k_suggestions < 1:
             raise ValueError("candidate and suggestion sizes must be positive")
         if top_k_suggestions > candidate_pool_size:
@@ -112,6 +116,13 @@ class SpellingCorrectionPipeline:
         self.rare_token_max_frequency = rare_token_max_frequency
         self.rare_token_rank_margin = rare_token_rank_margin
         self.rare_candidate_min_frequency = rare_candidate_min_frequency
+        self.typing_recheck_rank_margin = typing_recheck_rank_margin
+        self.known_word_context_margin = known_word_context_margin
+        self.diacritic_variants: dict[str, set[str]] = {}
+        if known_word_context_margin is not None:
+            for word, frequency in candidate_generator.frequencies.items():
+                if frequency >= rare_candidate_min_frequency and len(word) >= 4:
+                    self.diacritic_variants.setdefault(_diacritic_skeleton(word), set()).add(word)
         self.candidate_pool_size = candidate_pool_size
         self.top_k_suggestions = top_k_suggestions
         self.device = device or torch.device("cpu")
@@ -202,7 +213,7 @@ class SpellingCorrectionPipeline:
                         and not original_is_known
                         and suggestions[0].frequency >= self.rare_candidate_min_frequency
                     ):
-                        required_margin = min(required_margin, 2.2)
+                        required_margin = min(required_margin, self.typing_recheck_rank_margin)
                 has_sufficient_margin = (
                     rank_margin is None or rank_margin >= required_margin
                 )
@@ -210,6 +221,21 @@ class SpellingCorrectionPipeline:
                     has_sufficient_margin = (
                         rank_margin is not None and rank_margin >= required_margin
                     )
+                    if (
+                        suggestions[0].typing_kind == "telex"
+                        and not original_is_known
+                        and suggestions[0].frequency >= self.rare_candidate_min_frequency
+                    ):
+                        original_rank = next(
+                            (item for item in ranked_candidates if item.token == original_token),
+                            None,
+                        )
+                        has_sufficient_margin = (
+                            original_rank is not None
+                            and suggestions[0].total_score - original_rank.total_score
+                            >= self.typing_recheck_rank_margin
+                            and (rank_margin is None or rank_margin >= 0.3)
+                        )
                 candidate_is_common_enough = (
                     not rare_recheck
                     or suggestions[0].frequency >= self.rare_candidate_min_frequency
@@ -295,6 +321,67 @@ class SpellingCorrectionPipeline:
                     if decision.token_index != token_index
                 ]
                 decisions.append(revised)
+        # The detector often misses a valid word carrying the wrong tone.
+        # Recheck only tone variants with strong sentence-level evidence.
+        if self.known_word_context_margin is not None:
+            for token_index, (original_token, confidence) in enumerate(zip(original_tokens, probabilities)):
+                if (
+                    corrected_tokens[token_index] != original_token
+                    or confidence >= self.detector_threshold
+                    or len(original_token) < 4
+                    or not original_token.isalpha()
+                    or original_token.istitle()
+                    or self.candidate_generator.frequencies.get(original_token, 0) < self.rare_candidate_min_frequency
+                    or len(self.diacritic_variants.get(_diacritic_skeleton(original_token), ())) < 2
+                ):
+                    continue
+                original_frequency = self.candidate_generator.frequencies[original_token]
+                candidates = [Candidate(
+                    token=original_token,
+                    distance=0,
+                    frequency=original_frequency,
+                    edit_score=self.keep_original_bonus,
+                    frequency_score=math.log1p(original_frequency),
+                )]
+                for variant in self.diacritic_variants[_diacritic_skeleton(original_token)]:
+                    if variant == original_token:
+                        continue
+                    distance = self.candidate_generator.distance_function(original_token, variant)
+                    if distance > self.candidate_generator.max_distance_for(original_token):
+                        continue
+                    frequency = self.candidate_generator.frequencies[variant]
+                    candidates.append(Candidate(
+                        token=variant,
+                        distance=distance,
+                        frequency=frequency,
+                        edit_score=-distance / max(len(original_token), len(variant)),
+                        frequency_score=math.log1p(frequency),
+                    ))
+                ranked = self.ranker.rank(corrected_tokens, token_index, candidates, top_k=len(candidates))
+                if not ranked or ranked[0].token == original_token:
+                    continue
+                best = ranked[0]
+                original = next((candidate for candidate in ranked if candidate.token == original_token), None)
+                if original is None or best.frequency < self.rare_candidate_min_frequency:
+                    continue
+                advantage = best.total_score - original.total_score
+                if (
+                    advantage < self.known_word_context_margin
+                    or best.context_log_probability - original.context_log_probability
+                    < self.known_word_context_margin
+                ):
+                    continue
+                corrected_tokens[token_index] = best.token
+                decisions = [decision for decision in decisions if decision.token_index != token_index]
+                decisions.append(TokenDecision(
+                    token_index=token_index,
+                    original_token=original_token,
+                    detector_confidence=float(confidence),
+                    suggestions=tuple(self._display_suggestions(original_token, ranked)),
+                    applied_token=best.token,
+                    rank_margin=advantage,
+                    changed=True,
+                ))
         decisions.sort(key=lambda decision: decision.token_index)
 
         return CorrectionResult(
@@ -402,6 +489,8 @@ class SpellingCorrectionPipeline:
         rare_token_max_frequency: int = 10,
         rare_token_rank_margin: float = 2.0,
         rare_candidate_min_frequency: int = 20,
+        typing_recheck_rank_margin: float = 1.8,
+        known_word_context_margin: float | None = None,
         candidate_pool_size: int = 5,
         top_k_suggestions: int = 3,
         context_weight: float = 1.0,
@@ -471,6 +560,8 @@ class SpellingCorrectionPipeline:
             rare_token_max_frequency=rare_token_max_frequency,
             rare_token_rank_margin=rare_token_rank_margin,
             rare_candidate_min_frequency=rare_candidate_min_frequency,
+            typing_recheck_rank_margin=typing_recheck_rank_margin,
+            known_word_context_margin=known_word_context_margin,
             candidate_pool_size=candidate_pool_size,
             top_k_suggestions=top_k_suggestions,
             device=device,
