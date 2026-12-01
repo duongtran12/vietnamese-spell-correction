@@ -2,22 +2,22 @@
   "sentences": 810,
   "error_tokens": 938,
   "detection": {
-    "true_positive": 681,
+    "true_positive": 662,
     "false_positive": 679,
-    "false_negative": 257,
-    "precision": 0.5007352941176471,
-    "recall": 0.7260127931769723,
-    "f1": 0.5926892950391646
+    "false_negative": 276,
+    "precision": 0.4936614466815809,
+    "recall": 0.7057569296375267,
+    "f1": 0.5809565598946906
   },
   "correction": {
-    "correct_changes": 511,
-    "all_changes": 646,
-    "precision": 0.7910216718266254,
-    "recall": 0.5447761194029851,
-    "f1": 0.6452020202020202,
-    "accuracy_at_1": 0.5447761194029851,
-    "accuracy_at_3": 0.5948827292110874
+    "correct_changes": 491,
+    "all_changes": 627,
+    "precision": 0.7830940988835726,
+    "recall": 0.523454157782516,
+    "f1": 0.6274760383386582,
+    "accuracy_at_1": 0.523454157782516,
+    "accuracy_at_3": 0.5735607675906184
   },
-  "sentence_accuracy": 0.47901234567901235,
+  "sentence_accuracy": 0.46296296296296297,
   "false_correction_rate": 0.0030726686126901215
 }

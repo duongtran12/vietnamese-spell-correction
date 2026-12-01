@@ -335,12 +335,14 @@ class SpellingCorrectionPipeline:
                     or len(self.diacritic_variants.get(_diacritic_skeleton(original_token), ())) < 2
                 ):
                     continue
+                # Construct only tone variants. The dictionary generator gives
+                # a known original word edit_score=0, so preserve that scale.
                 original_frequency = self.candidate_generator.frequencies[original_token]
                 candidates = [Candidate(
                     token=original_token,
                     distance=0,
                     frequency=original_frequency,
-                    edit_score=self.keep_original_bonus,
+                    edit_score=0.0,
                     frequency_score=math.log1p(original_frequency),
                 )]
                 for variant in self.diacritic_variants[_diacritic_skeleton(original_token)]:
@@ -369,6 +371,15 @@ class SpellingCorrectionPipeline:
                     advantage < self.known_word_context_margin
                     or best.context_log_probability - original.context_log_probability
                     < self.known_word_context_margin
+                ):
+                    continue
+                if token_index == 0:
+                    continue
+                previous = corrected_tokens[token_index - 1]
+                bigrams = self.ranker.language_model.bigram_counts
+                if (
+                    bigrams[(previous, best.token)] < 2
+                    or bigrams[(previous, original_token)] > 0
                 ):
                     continue
                 corrected_tokens[token_index] = best.token

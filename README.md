@@ -878,21 +878,21 @@ cố định và không train bằng câu demo:
   sửa các chuỗi như `ddepjjj` khi detector đã nghi ngờ lỗi nhưng biên điểm giữa
   hai ứng viên hợp lệ còn nhỏ.
 - Với từ có trong từ điển nhưng dùng sai dấu trong câu, kiểm tra các biến thể
-  cùng chữ gốc khi mô hình ngữ cảnh có lợi thế đủ lớn. Ví dụ `đẹp trái` có thể
-  thành `đẹp trai`; một từ hợp lệ đứng riêng lẻ không tự động bị coi là lỗi.
+  cùng chữ gốc khi mô hình ngữ cảnh có lợi thế đủ lớn. Chỉ thay khi cặp từ mới
+  đã gặp trong dữ liệu train ít nhất hai lần và cặp từ gốc chưa gặp. Ví dụ
+  `đẹp trái` có thể thành `đẹp trai`; một từ hợp lệ đứng riêng lẻ không tự động
+  bị coi là lỗi.
 
-Trên cùng mẫu 200 câu VSEC validation (seed 73), F1 sửa lỗi **61,50% →
-68,67%**, độ đúng cả câu **45,50% → 54,50%**, tỷ lệ sửa nhầm **0,16% →
-0,20%**. Trên mẫu 200 câu Wikipedia validation (seed 73), F1 **68,97% →
-68,03%** và tỷ lệ sửa nhầm **0,43% → 0,61%**. Đây là đánh đổi: kiểm tra từ
+Trên mẫu 200 câu Wikipedia validation (seed 73), F1 **68,97% →
+69,46%** và tỷ lệ sửa nhầm **0,43% → 0,51%**. Đây là đánh đổi: kiểm tra từ
 hợp lệ cứu thêm lỗi thực nhưng cũng có thể sửa nhầm câu đúng. Các số liệu
 validation, không phải test cuối; báo cáo mới nằm trong
 `reports/context-recheck-*.json`. Hai ngưỡng mới ở
 `configs/inference_vsec_adapted.yaml` có thể chỉnh theo yêu cầu ưu tiên độ
 chính xác hay độ bao phủ.
 
-Trên **toàn bộ 810 câu VSEC validation**, F1 sửa lỗi **58,14% → 64,52%**,
-độ đúng cả câu **40,99% → 47,90%**, tỷ lệ sửa nhầm **0,253% → 0,31%**.
+Trên **toàn bộ 810 câu VSEC validation**, F1 sửa lỗi **58,14% → 62,75%**,
+độ đúng cả câu **40,99% → 46,30%**, tỷ lệ sửa nhầm **0,253% → 0,31%**.
 Giao diện đọc báo cáo toàn bộ này và báo cáo Wikipedia 200 câu ở trên.
 
 ### Mốc 14 — Baseline và ablation study
