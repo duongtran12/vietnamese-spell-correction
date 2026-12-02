@@ -84,7 +84,11 @@ def evaluate_end_to_end(
     correction_recall = _safe_ratio(correct_changes, total_error_tokens)
     return {
         "sentences": sentence_count,
+        "sentence_matches": sentence_matches,
         "error_tokens": total_error_tokens,
+        "correct_tokens": total_correct_tokens,
+        "false_corrections": false_corrections,
+        "top_three_hits": top_three_hits,
         "detection": {
             "true_positive": detected_true_errors,
             "false_positive": detected_false_errors,

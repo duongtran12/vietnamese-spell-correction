@@ -895,6 +895,28 @@ Trên **toàn bộ 810 câu VSEC validation**, F1 sửa lỗi **58,14% → 62,75
 độ đúng cả câu **40,99% → 46,30%**, tỷ lệ sửa nhầm **0,253% → 0,31%**.
 Giao diện đọc báo cáo toàn bộ này và báo cáo Wikipedia 200 câu ở trên.
 
+### Mốc 13c — Tìm phím Telex gần đúng
+
+Bộ từ điển được lập từ **train** nay hỗ trợ tìm các chuỗi phím Telex cách
+nhau tối đa một phép chèn, xóa, thay hoặc đảo phím, sau khi rút gọn phím bị
+lặp. Nó cũng nhận dạng chuỗi trộn chữ tiếng Việt đã có dấu với phím Telex
+chưa chuyển. Nhờ đó, ứng viên như `học`, `đẹp`, `đi`, `sẽ` có thể được tìm thấy
+cho các lỗi gõ dài hoặc từ hiếm trùng một từ khác trong từ điển.
+
+Bước cứu lỗi này chỉ xét từ có tần suất train thấp, đòi lợi thế ngữ cảnh,
+bằng chứng cặp từ trong dữ liệu train và loại các cặp gốc đã từng gặp.
+Ứng viên không được lấy từ câu validation hay một danh sách thay thế cố định.
+Hai câu thử có nhiều lỗi trong ảnh của người dùng hiện được sửa đủ. Trên
+mẫu 200 câu Wikipedia validation (seed 73), F1 sửa lỗi **69,46% → 70,12%**;
+tỷ lệ sửa nhầm **0,51% → 0,63%**. Trên cùng mẫu 200 câu VSEC validation,
+F1 **67,18% → 68,92%**, độ đúng cả câu **52,5% → 56,0%**, tỷ lệ sửa nhầm
+**0,19% → 0,28%**. Đây là kết quả validation, không phải test cuối.
+Trên **toàn bộ 810 câu VSEC validation**, F1 **62,75% → 65,94%**,
+độ đúng cả câu **46,30% → 50,62%**, tỷ lệ sửa nhầm **0,31% → 0,38%**.
+Các báo cáo nằm trong `reports/fuzzy-typing-*.json`; có thể tắt bước mới bằng
+cách bỏ `fuzzy_typing_context_margin` khỏi
+`configs/inference_vsec_adapted.yaml`.
+
 ### Mốc 14 — Baseline và ablation study
 
 Đã chạy các ablation trên validation dedup, không sử dụng test:

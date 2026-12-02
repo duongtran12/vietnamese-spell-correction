@@ -81,3 +81,17 @@ def test_typing_patterns_leave_known_words_alone() -> None:
     )
     assert all(candidate.typing_bonus == 0 for candidate in generator.generate("trongg"))
 
+
+def test_fuzzy_typing_lookup_handles_mixed_unicode_and_key_edits() -> None:
+    generator = CandidateGenerator(
+        {"đi": 40, "học": 50, "đẹp": 30, "rẽ": 25, "hiếm": 2},
+        enable_typing_patterns=True,
+    )
+    index = generator.typing_index
+    assert index is not None
+
+    assert ("đi", 1) in index.lookup_fuzzy("did")
+    assert ("học", 1) in index.lookup_fuzzy("hocjcc")
+    assert ("đẹp", 0) in index.lookup_fuzzy("đeppj")
+    assert all(word != "hiếm" for word, _ in index.lookup_fuzzy("hieems"))
+

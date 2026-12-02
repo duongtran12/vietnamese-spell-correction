@@ -33,6 +33,8 @@ def _parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
     parser.add_argument("--sample-size", type=int)
+    parser.add_argument("--offset", type=int, default=0)
+    parser.add_argument("--limit", type=int)
     parser.add_argument("--seed", type=int, default=73)
     parser.add_argument("--learned-ranker", type=Path)
     return parser.parse_args()
@@ -77,6 +79,7 @@ def main() -> None:
         rare_candidate_min_frequency=int(inference_config.get("rare_candidate_min_frequency", 20)),
         typing_recheck_rank_margin=float(inference_config.get("typing_recheck_rank_margin", 1.8)),
         known_word_context_margin=inference_config.get("known_word_context_margin"),
+        fuzzy_typing_context_margin=inference_config.get("fuzzy_typing_context_margin"),
         candidate_pool_size=int(inference_config.get("candidate_pool_size", 5)),
         top_k_suggestions=int(inference_config.get("top_k_suggestions", 3)),
         context_weight=float(ranking_config.get("context_weight", 1.0)),
@@ -99,6 +102,12 @@ def main() -> None:
         if not 1 <= args.sample_size <= len(records):
             raise ValueError("sample size must be within the evaluation split")
         records = random.Random(args.seed).sample(records, args.sample_size)
+    if args.offset < 0 or (args.limit is not None and args.limit < 1):
+        raise ValueError("offset must be non-negative and limit must be positive")
+    if args.limit is not None:
+        records = records[args.offset : args.offset + args.limit]
+    elif args.offset:
+        records = records[args.offset :]
     metrics = evaluate_end_to_end(pipeline, records)
     write_json(args.output, metrics)
 

@@ -66,6 +66,7 @@ def main() -> None:
         rare_candidate_min_frequency=int(inference_config.get("rare_candidate_min_frequency", 20)),
         typing_recheck_rank_margin=float(inference_config.get("typing_recheck_rank_margin", 1.8)),
         known_word_context_margin=inference_config.get("known_word_context_margin"),
+        fuzzy_typing_context_margin=inference_config.get("fuzzy_typing_context_margin"),
         candidate_pool_size=int(inference_config.get("candidate_pool_size", 5)),
         top_k_suggestions=int(inference_config.get("top_k_suggestions", 3)),
         context_weight=float(ranking_config.get("context_weight", 1.0)),

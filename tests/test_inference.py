@@ -21,6 +21,14 @@ class TokenIdDetector(nn.Module):
         return logits
 
 
+class LowConfidenceDetector(nn.Module):
+    def forward(self, token_ids: torch.Tensor, lengths: torch.Tensor) -> torch.Tensor:
+        del lengths
+        logits = torch.zeros((*token_ids.shape, 2), device=token_ids.device)
+        logits[..., 1] = -1.4
+        return logits
+
+
 def _pipeline(minimum_rank_margin: float = 0.0) -> SpellingCorrectionPipeline:
     vocabulary = {
         "<PAD>": 0,
@@ -190,4 +198,27 @@ def test_context_recheck_corrects_a_real_word_tone_error() -> None:
 
     assert pipeline.correct_text("quả ngón").corrected_text == "quả ngon"
     assert pipeline.correct_text("quả ngon").corrected_text == "quả ngon"
+
+
+def test_fuzzy_telex_rescues_rare_known_word_only_with_context() -> None:
+    vocabulary = {"<PAD>": 0, "<UNK>": 1, "tôi": 2, "sex": 3, "không": 4}
+    language_model = TrigramLanguageModel().fit(
+        [["tôi", "sẽ", "không"]] * 20 + [["sex", "education"]] * 5
+    )
+    pipeline = SpellingCorrectionPipeline(
+        LowConfidenceDetector(),  # type: ignore[arg-type]
+        vocabulary,
+        CandidateGenerator(
+            {"tôi": 100, "sẽ": 50, "sex": 2, "không": 100, "education": 5},
+            enable_typing_patterns=True,
+        ),
+        CandidateRanker(language_model),
+        detector_threshold=0.8,
+        fuzzy_typing_context_margin=1.5,
+        rare_token_max_frequency=10,
+        rare_candidate_min_frequency=20,
+    )
+
+    assert pipeline.correct_text("tôi sex không").corrected_text == "tôi sẽ không"
+    assert pipeline.correct_text("sex education").corrected_text == "sex education"
 

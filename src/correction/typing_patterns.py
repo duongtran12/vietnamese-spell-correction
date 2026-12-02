@@ -6,6 +6,8 @@ from collections import defaultdict
 import unicodedata
 from typing import Mapping
 
+from src.correction.edit_distance import damerau_levenshtein_distance
+
 
 _SHAPES = {
     "\u0302": {"a": "aa", "e": "ee", "o": "oo"},
@@ -109,6 +111,37 @@ class TypingPatternIndex:
                         by_key[key].add(word)
         self.by_key = by_key
         self.by_skeleton = by_skeleton
+        self.keys_by_length: dict[int, set[str]] = defaultdict(set)
+        for key in by_key:
+            self.keys_by_length[len(key)].add(key)
+        self._fuzzy_cache: dict[tuple[str, int, int], list[tuple[str, int]]] = {}
+
+    def lookup_fuzzy(
+        self, token: str, *, top_k: int = 20, min_frequency: int = 20
+    ) -> list[tuple[str, int]]:
+        """Find train words within one keystroke of a collapsed Telex key."""
+        cache_key = (token, top_k, min_frequency)
+        if cache_key in self._fuzzy_cache:
+            return self._fuzzy_cache[cache_key]
+        folded = token.casefold()
+        variants = {folded, *collapse_runs(folded)}
+        query_keys = {key for variant in variants for key in telex_keys(variant)}
+        distances: dict[str, int] = {}
+        for query in query_keys:
+            for length in range(max(1, len(query) - 1), len(query) + 2):
+                for key in self.keys_by_length.get(length, ()):
+                    distance = damerau_levenshtein_distance(query, key)
+                    if distance > 1:
+                        continue
+                    for word in self.by_key[key]:
+                        if self.frequencies[word] < min_frequency or word.casefold() == folded:
+                            continue
+                        distances[word] = min(distance, distances.get(word, 2))
+        result = sorted(
+            distances.items(), key=lambda item: (item[1], -self.frequencies[item[0]], item[0])
+        )[:top_k]
+        self._fuzzy_cache[cache_key] = result
+        return result
 
     def lookup(self, token: str, *, top_k: int = 20) -> list[tuple[str, str]]:
         folded = token.casefold()

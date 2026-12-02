@@ -74,6 +74,7 @@ class SpellingCorrectionPipeline:
         rare_candidate_min_frequency: int = 20,
         typing_recheck_rank_margin: float = 1.8,
         known_word_context_margin: float | None = None,
+        fuzzy_typing_context_margin: float | None = None,
         candidate_pool_size: int = 5,
         top_k_suggestions: int = 3,
         device: torch.device | None = None,
@@ -96,6 +97,8 @@ class SpellingCorrectionPipeline:
             raise ValueError("rare token rank margin must be non-negative")
         if known_word_context_margin is not None and known_word_context_margin < 0:
             raise ValueError("known word context margin must be non-negative")
+        if fuzzy_typing_context_margin is not None and fuzzy_typing_context_margin < 0:
+            raise ValueError("fuzzy typing context margin must be non-negative")
         if candidate_pool_size < 1 or top_k_suggestions < 1:
             raise ValueError("candidate and suggestion sizes must be positive")
         if top_k_suggestions > candidate_pool_size:
@@ -118,6 +121,7 @@ class SpellingCorrectionPipeline:
         self.rare_candidate_min_frequency = rare_candidate_min_frequency
         self.typing_recheck_rank_margin = typing_recheck_rank_margin
         self.known_word_context_margin = known_word_context_margin
+        self.fuzzy_typing_context_margin = fuzzy_typing_context_margin
         self.diacritic_variants: dict[str, set[str]] = {}
         if known_word_context_margin is not None:
             for word, frequency in candidate_generator.frequencies.items():
@@ -393,6 +397,80 @@ class SpellingCorrectionPipeline:
                     rank_margin=advantage,
                     changed=True,
                 ))
+        # Rescue rare/OOV words whose noisy Telex keystrokes are one edit from
+        # a train word, including mixed Unicode input and a transposed key.
+        typing_index = self.candidate_generator.typing_index
+        if typing_index is not None and self.fuzzy_typing_context_margin is not None:
+            for token_index, (original_token, confidence) in enumerate(zip(original_tokens, probabilities)):
+                original_frequency = self.candidate_generator.frequencies.get(
+                    original_token, self.candidate_generator.frequencies.get(original_token.casefold(), 0)
+                )
+                if (
+                    corrected_tokens[token_index] != original_token
+                    or not original_token.isalpha()
+                    or original_frequency > self.rare_token_max_frequency
+                    or (
+                        confidence < 0.1
+                        and not any(
+                            corrected_tokens[neighbor] != original_tokens[neighbor]
+                            for neighbor in range(max(0, token_index - 2), min(len(tokens), token_index + 3))
+                            if neighbor != token_index
+                        )
+                    )
+                ):
+                    continue
+                fuzzy = typing_index.lookup_fuzzy(
+                    original_token,
+                    top_k=self.candidate_pool_size,
+                    min_frequency=self.rare_candidate_min_frequency,
+                )
+                if not fuzzy:
+                    continue
+                candidates = [Candidate(original_token, 0, original_frequency, 0.0, math.log1p(original_frequency))]
+                for word, key_distance in fuzzy:
+                    if not original_token.istitle() and word != word.lower():
+                        continue
+                    frequency = self.candidate_generator.frequencies[word]
+                    candidates.append(Candidate(
+                        token=word,
+                        distance=key_distance,
+                        frequency=frequency,
+                        edit_score=-key_distance / max(len(original_token), len(word)),
+                        frequency_score=math.log1p(frequency),
+                        typing_bonus=1.0 if key_distance == 0 else 0.4,
+                        typing_kind="fuzzy_telex",
+                    ))
+                ranked = self.ranker.rank(corrected_tokens, token_index, candidates, top_k=len(candidates))
+                if len(ranked) < 2 or ranked[0].token == original_token:
+                    continue
+                best = ranked[0]
+                original = next(item for item in ranked if item.token == original_token)
+                if (
+                    best.context_log_probability - original.context_log_probability < self.fuzzy_typing_context_margin
+                    or best.total_score - original.total_score < self.fuzzy_typing_context_margin
+                    or best.total_score - ranked[1].total_score < 0.2
+                ):
+                    continue
+                before = corrected_tokens[token_index - 1] if token_index else "<s>"
+                after = corrected_tokens[token_index + 1] if token_index + 1 < len(tokens) else "</s>"
+                bigrams = self.ranker.language_model.bigram_counts
+                if (
+                    max(bigrams[(before, best.token)], bigrams[(best.token, after)]) < 2
+                    or bigrams[(before, original_token)] > 0
+                    or bigrams[(original_token, after)] > 0
+                ):
+                    continue
+                corrected_tokens[token_index] = _restore_case_pattern(original_token, best.token)
+                decisions = [decision for decision in decisions if decision.token_index != token_index]
+                decisions.append(TokenDecision(
+                    token_index=token_index,
+                    original_token=original_token,
+                    detector_confidence=float(confidence),
+                    suggestions=tuple(self._display_suggestions(original_token, ranked)),
+                    applied_token=corrected_tokens[token_index],
+                    rank_margin=best.total_score - ranked[1].total_score,
+                    changed=True,
+                ))
         decisions.sort(key=lambda decision: decision.token_index)
 
         return CorrectionResult(
@@ -502,6 +580,7 @@ class SpellingCorrectionPipeline:
         rare_candidate_min_frequency: int = 20,
         typing_recheck_rank_margin: float = 1.8,
         known_word_context_margin: float | None = None,
+        fuzzy_typing_context_margin: float | None = None,
         candidate_pool_size: int = 5,
         top_k_suggestions: int = 3,
         context_weight: float = 1.0,
@@ -573,6 +652,7 @@ class SpellingCorrectionPipeline:
             rare_candidate_min_frequency=rare_candidate_min_frequency,
             typing_recheck_rank_margin=typing_recheck_rank_margin,
             known_word_context_margin=known_word_context_margin,
+            fuzzy_typing_context_margin=fuzzy_typing_context_margin,
             candidate_pool_size=candidate_pool_size,
             top_k_suggestions=top_k_suggestions,
             device=device,
