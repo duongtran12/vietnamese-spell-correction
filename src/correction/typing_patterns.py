@@ -130,6 +130,12 @@ class TypingPatternIndex:
                         by_key[key].add(word)
         self.by_key = by_key
         self.by_skeleton = by_skeleton
+        self.by_deleted_skeleton: dict[str, set[str]] = defaultdict(set)
+        for skeleton, words in by_skeleton.items():
+            for index in range(len(skeleton)):
+                self.by_deleted_skeleton[
+                    skeleton[:index] + skeleton[index + 1 :]
+                ].update(words)
         self.keys_by_deletion: dict[str, set[str]] = defaultdict(set)
         for key in by_key:
             for index in range(len(key)):
@@ -172,6 +178,21 @@ class TypingPatternIndex:
         )[:top_k]
         self._fuzzy_cache[cache_key] = result
         return result
+
+    def lookup_missing_letter(
+        self, token: str, *, top_k: int = 30, min_frequency: int = 20,
+    ) -> list[str]:
+        """Find accented train words one missing base letter from ASCII input."""
+        folded = token.casefold()
+        if not folded.isascii() or not folded.isalpha():
+            return []
+        words = (
+            word for word in self.by_deleted_skeleton.get(folded, ())
+            if self.frequencies[word] >= min_frequency
+            and word.casefold() != folded
+            and (token.istitle() or word == word.lower())
+        )
+        return sorted(words, key=lambda word: (-self.frequencies[word], word))[:top_k]
 
     def lookup(self, token: str, *, top_k: int = 20) -> list[tuple[str, str]]:
         folded = token.casefold()

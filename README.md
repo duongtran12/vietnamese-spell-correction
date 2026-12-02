@@ -958,6 +958,48 @@ câu **67,0%**, tỷ lệ sửa nhầm **0,65%**. Các báo cáo mới nằm tro
 nặng nhưng chưa làm tăng điểm trên hai mẫu validation; toàn bộ VSEC và tập
 test cuối chưa được đánh giá lại cho phiên bản này.
 
+### Mốc 13f — Tự sinh lỗi thường gặp và sửa theo nhóm lỗi
+
+`scripts/auto_typo_audit.py` tạo lỗi có seed cố định từ câu sạch, đo riêng
+11 nhóm: xóa/chèn/thay/đảo ký tự, đổi dấu, lặp phím, Telex, phím `w` gõ muộn,
+bỏ dấu rồi lặp phím, bỏ toàn bộ dấu và gõ nhầm phím QWERTY lân cận. Bộ sinh
+giữ kiểu chữ hoa của từ gốc khi chuyển sang Telex. Các trường hợp từ train
+dùng để tìm lỗi của pipeline; validation được tạo riêng để đo lại, không dùng
+tập test cuối. Mỗi báo cáo còn có câu sạch để đo số lần sửa nhầm.
+
+Lần cải tiến này bổ sung ứng viên cho từ thiếu một chữ **và** mất dấu, ví dụ
+`thi → thái` khi có ngữ cảnh “Hoàng … tử”. Với từ ASCII thiếu dấu mà detector
+không phát hiện, hệ thống chỉ sửa khi ứng viên có lợi thế ngữ cảnh lớn và có
+cặp từ hỗ trợ trong trigram train. Bước xem lại phím lặp không được ghi đè
+một từ có dấu đã được ngữ cảnh chọn đúng, ví dụ `Sanggggg tác → Sáng tác`.
+
+- Trên 88 lỗi tự sinh từ **train** (8 lỗi/nhóm): sửa đúng **80 → 82**; 16 câu
+  sạch đều có 1 từ bị sửa nhầm ở cả hai bản.
+- Trên 132 lỗi tự sinh từ **validation** (12 lỗi/nhóm): sửa đúng **101 → 106**.
+  Bỏ dấu rồi lặp phím tăng **6/12 → 9/12**, bỏ hết dấu **5/12 → 7/12**;
+  24 câu sạch vẫn có **5** từ bị sửa nhầm ở cả hai bản.
+- Trên mẫu 200 câu **VSEC validation** (seed 73), Correction F1 tăng
+  **68,92% → 69,06%**, độ đúng cả câu **56,0% → 56,5%**, tỷ lệ sửa nhầm
+  giữ **0,28%**.
+- Trên mẫu 200 câu **Wikipedia validation** (seed 73), Correction F1 tăng
+  **69,84% → 70,12%**, độ đúng cả câu **67,0% → 67,5%**, tỷ lệ sửa nhầm
+  giảm **0,65% → 0,63%**.
+
+Các phép đo đều trên validation hoặc train, không phải kết quả test cuối.
+Báo cáo nằm trong `reports/auto-typo-*-20261202.json`.
+
+Chạy lại bộ lỗi validation (cần các artifact cục bộ như phần hướng dẫn demo):
+
+```bash
+python -m scripts.auto_typo_audit \
+  --source data/processed/viwiki-20261101-expanded-2000/validation.jsonl \
+  --source-split validation --per-operation 12 --clean-controls 24 --seed 73 \
+  --detector artifacts/viwiki-vsec-typing-augmented-detector.pt \
+  --vocabulary data/processed/viwiki-20261101-expanded-2000/vocabulary.json \
+  --trigram artifacts/viwiki-vsec-mixed-trigram.json \
+  --output reports/auto-typo-validation-rerun.json
+```
+
 ### Mốc 14 — Baseline và ablation study
 
 Đã chạy các ablation trên validation dedup, không sử dụng test:

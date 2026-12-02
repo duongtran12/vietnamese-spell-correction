@@ -39,8 +39,8 @@ BASE_REPORT = ROOT / "reports/viwiki-20261101-expanded-2000-end-to-end-validatio
 ADAPTED_REPORT = ROOT / "reports/rare-token-rescue-validation-sample.json"
 MIXED_VSEC_REPORT = ROOT / "reports/typing-patterns-vsec-validation.json"
 MIXED_WIKI_REPORT = ROOT / "reports/typing-patterns-wiki-validation-sample.json"
-TYPING_VSEC_REPORT = ROOT / "reports/noisy-telex-iterative-vsec-validation-sample.json"
-TYPING_WIKI_REPORT = ROOT / "reports/noisy-telex-iterative-wiki-validation-sample.json"
+TYPING_VSEC_REPORT = ROOT / "reports/auto-typo-vsec-end-to-end-sample-20261202.json"
+TYPING_WIKI_REPORT = ROOT / "reports/auto-typo-wiki-end-to-end-sample-20261202.json"
 DEFAULT_EXAMPLE = "Hộm nay tôi đi hộc xử lý ngôn ngử tự nhiên."
 
 

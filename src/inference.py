@@ -171,6 +171,23 @@ class SpellingCorrectionPipeline:
             if confidence < self.detector_threshold and not rare_recheck:
                 continue
             candidates = self._candidate_pool(original_token)
+            typing_index = self.candidate_generator.typing_index
+            if (
+                typing_index is not None
+                and confidence >= self.detector_threshold
+                and 2 <= len(original_token) <= 6
+            ):
+                existing = {candidate.token for candidate in candidates}
+                for word in typing_index.lookup_missing_letter(original_token):
+                    if word in existing:
+                        continue
+                    frequency = self.candidate_generator.frequencies[word]
+                    candidates.append(Candidate(
+                        token=word, distance=1, frequency=frequency,
+                        edit_score=-1 / max(len(original_token), len(word)),
+                        frequency_score=math.log1p(frequency),
+                        typing_bonus=0.75, typing_kind="missing_letter",
+                    ))
             ranked_candidates = self.ranker.rank(
                 corrected_tokens,
                 token_index,
@@ -220,6 +237,8 @@ class SpellingCorrectionPipeline:
                         and suggestions[0].frequency >= self.rare_candidate_min_frequency
                     ):
                         required_margin = min(required_margin, self.typing_recheck_rank_margin)
+                if suggestions[0].typing_kind == "missing_letter":
+                    required_margin = max(required_margin, 2.0)
                 has_sufficient_margin = (
                     rank_margin is None or rank_margin >= required_margin
                 )
@@ -402,6 +421,76 @@ class SpellingCorrectionPipeline:
         # Rescue rare/OOV words whose noisy Telex keystrokes are one edit from
         # a train word, including mixed Unicode input and a transposed key.
         typing_index = self.candidate_generator.typing_index
+        if typing_index is not None:
+            # A word can be spelled correctly as ASCII yet be missing its
+            # Vietnamese accents. The detector often assigns those words a
+            # low error probability, so use only decisive train n-gram evidence.
+            bigrams = self.ranker.language_model.bigram_counts
+            for token_index, (original_token, confidence) in enumerate(zip(original_tokens, probabilities)):
+                if (
+                    corrected_tokens[token_index] != original_token
+                    or confidence >= self.detector_threshold
+                    or not 3 <= len(original_token) <= 6
+                    or not original_token.isascii()
+                    or not original_token.isalpha()
+                ):
+                    continue
+                variants = [
+                    word for word in typing_index.by_skeleton.get(original_token.casefold(), ())
+                    if self.candidate_generator.frequencies[word] >= self.rare_candidate_min_frequency
+                    and word.casefold() != original_token.casefold()
+                    and ((original_token.istitle() and word.istitle())
+                         or (not original_token.istitle() and word == word.lower()))
+                ]
+                if not variants:
+                    continue
+                before = corrected_tokens[token_index - 1] if token_index else "<s>"
+                after = corrected_tokens[token_index + 1] if token_index + 1 < len(tokens) else "</s>"
+                if bigrams[(before, original_token)] or bigrams[(original_token, after)]:
+                    continue
+                original_frequency = self.candidate_generator.frequencies.get(
+                    original_token, self.candidate_generator.frequencies.get(original_token.casefold(), 0)
+                )
+                candidates = [Candidate(
+                    token=original_token, distance=0, frequency=original_frequency,
+                    edit_score=self.keep_original_bonus,
+                    frequency_score=math.log1p(original_frequency),
+                )]
+                for word in variants:
+                    frequency = self.candidate_generator.frequencies[word]
+                    distance = self.candidate_generator.distance_function(original_token, word)
+                    candidates.append(Candidate(
+                        token=word, distance=distance, frequency=frequency,
+                        edit_score=-distance / max(len(original_token), len(word)),
+                        frequency_score=math.log1p(frequency),
+                        typing_kind="plain_context",
+                    ))
+                ranked = self.ranker.rank(corrected_tokens, token_index, candidates, top_k=len(candidates))
+                if len(ranked) < 2 or ranked[0].token == original_token:
+                    continue
+                best = ranked[0]
+                original_rank = next(item for item in ranked if item.token == original_token)
+                gain = best.total_score - original_rank.total_score
+                context_gain = best.context_log_probability - original_rank.context_log_probability
+                if (
+                    gain < 2.5
+                    or context_gain < 2.5
+                    or best.total_score - ranked[1].total_score < 0.75
+                    or max(bigrams[(before, best.token)], bigrams[(best.token, after)]) < 2
+                ):
+                    continue
+                applied = _restore_case_pattern(original_token, best.token)
+                corrected_tokens[token_index] = applied
+                decisions = [decision for decision in decisions if decision.token_index != token_index]
+                decisions.append(TokenDecision(
+                    token_index=token_index,
+                    original_token=original_token,
+                    detector_confidence=float(confidence),
+                    suggestions=tuple(self._display_suggestions(original_token, ranked)),
+                    applied_token=applied,
+                    rank_margin=gain,
+                    changed=True,
+                ))
         if typing_index is not None and self.fuzzy_typing_context_margin is not None:
             for token_index, (original_token, confidence) in enumerate(zip(original_tokens, probabilities)):
                 original_frequency = self.candidate_generator.frequencies.get(
@@ -749,6 +838,8 @@ class SpellingCorrectionPipeline:
                 if len(repeats) != 1:
                     continue
                 word = repeats[0]
+                if _diacritic_skeleton(current) == _diacritic_skeleton(word):
+                    continue
                 language_model = self.ranker.language_model
                 if (
                     language_model.replacement_log_probability(corrected_tokens, token_index, word)

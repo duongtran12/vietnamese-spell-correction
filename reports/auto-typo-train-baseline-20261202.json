@@ -1,0 +1,182 @@
+{
+  "split": "train",
+  "seed": 211,
+  "per_operation": 8,
+  "min_train_frequency": 20,
+  "metrics": {
+    "delete": {
+      "cases": 8,
+      "target_in_pool": 7,
+      "detector_at_0_25": 8,
+      "detector_at_0_8": 5,
+      "correct": 5,
+      "unchanged": 3,
+      "failure_candidate": 1,
+      "failure_ranking_or_gate": 2,
+      "accuracy": 0.625,
+      "failures": [
+        {
+          "input": "Nguyên phối thê tử , được lập làm Hoàng thi tử phi nhưng qua đời không lâu sau đó .",
+          "expected": "thái",
+          "actual": "thi",
+          "confidence": 0.8103,
+          "reason": "candidate"
+        },
+        {
+          "input": "Ông được xếp hạn # 24 trong Top 100 nhân vật truyện tranh phản diện lớn nhất mọi thời đại của IGN .",
+          "expected": "hạng",
+          "actual": "hạn",
+          "confidence": 0.305,
+          "reason": "ranking_or_gate"
+        },
+        {
+          "input": "Tắc kè hoa có tế bà mang sắc tố đặc biệt dưới da .",
+          "expected": "bào",
+          "actual": "bà",
+          "confidence": 0.6769,
+          "reason": "ranking_or_gate"
+        }
+      ]
+    },
+    "insert": {
+      "cases": 8,
+      "target_in_pool": 8,
+      "detector_at_0_25": 8,
+      "detector_at_0_8": 8,
+      "correct": 8,
+      "accuracy": 1.0,
+      "failures": []
+    },
+    "substitute": {
+      "cases": 8,
+      "target_in_pool": 8,
+      "detector_at_0_25": 8,
+      "detector_at_0_8": 7,
+      "correct": 7,
+      "unchanged": 1,
+      "failure_ranking_or_gate": 1,
+      "accuracy": 0.875,
+      "failures": [
+        {
+          "input": "Lúc 07 giờ 29 phút , radar báo cáo sự xuất hiện của sáu máy bay tiêm kích Mitsubishi A6M Zero đối phương đăng tiếp cận đội hình ; con tàu chuyển sang trạng thái báo động trực chiến và duy trì như vậy trong 1 giờ 08 phút tiếp theo .",
+          "expected": "đang",
+          "actual": "đăng",
+          "confidence": 0.4487,
+          "reason": "ranking_or_gate"
+        }
+      ]
+    },
+    "transpose": {
+      "cases": 8,
+      "target_in_pool": 8,
+      "detector_at_0_25": 8,
+      "detector_at_0_8": 8,
+      "correct": 8,
+      "accuracy": 1.0,
+      "failures": []
+    },
+    "diacritic": {
+      "cases": 8,
+      "target_in_pool": 8,
+      "detector_at_0_25": 7,
+      "detector_at_0_8": 6,
+      "correct": 6,
+      "unchanged": 2,
+      "failure_ranking_or_gate": 1,
+      "failure_detection": 1,
+      "accuracy": 0.75,
+      "failures": [
+        {
+          "input": "Truy cập ngày 4 tháng 10 nằm 2014 .",
+          "expected": "năm",
+          "actual": "nằm",
+          "confidence": 0.7625,
+          "reason": "ranking_or_gate"
+        },
+        {
+          "input": "Deinostigma cicatricosa ( W . T . Wang ) D . J . Middleton & Mich . Möller ( động nghĩa : Primulina minutihamata var .",
+          "expected": "đồng",
+          "actual": "động",
+          "confidence": 0.1129,
+          "reason": "detection"
+        }
+      ]
+    },
+    "repeat": {
+      "cases": 8,
+      "target_in_pool": 8,
+      "detector_at_0_25": 8,
+      "detector_at_0_8": 8,
+      "correct": 8,
+      "accuracy": 1.0,
+      "failures": []
+    },
+    "telex": {
+      "cases": 8,
+      "target_in_pool": 8,
+      "detector_at_0_25": 8,
+      "detector_at_0_8": 8,
+      "correct": 8,
+      "accuracy": 1.0,
+      "failures": []
+    },
+    "late_w": {
+      "cases": 8,
+      "target_in_pool": 8,
+      "detector_at_0_25": 8,
+      "detector_at_0_8": 8,
+      "correct": 8,
+      "accuracy": 1.0,
+      "failures": []
+    },
+    "plain_repeat": {
+      "cases": 8,
+      "target_in_pool": 8,
+      "detector_at_0_25": 8,
+      "detector_at_0_8": 8,
+      "wrong_change": 1,
+      "failure_ranking_or_gate": 2,
+      "correct": 6,
+      "unchanged": 1,
+      "accuracy": 0.75,
+      "failures": [
+        {
+          "input": "Sanggggg tác : Đức Hùng",
+          "expected": "Sáng",
+          "actual": "Sang",
+          "confidence": 0.9929,
+          "reason": "ranking_or_gate"
+        },
+        {
+          "input": "Tổng thống Guatemala Alvaro Arzú dangggggg tham gia sự kiện và ông lập tức đình chỉ trận đấu , FIFA cũng đình chỉ việc sử dụng sân vận động để tổ chức các trận thi đấu quốc tế chính thức cho đến khi vấn đề an toàn được giải quyết , lệnh cấm này kéo dài trong hai năm .",
+          "expected": "đang",
+          "actual": "dangggggg",
+          "confidence": 0.9926,
+          "reason": "ranking_or_gate"
+        }
+      ]
+    },
+    "plain": {
+      "cases": 8,
+      "target_in_pool": 8,
+      "detector_at_0_25": 7,
+      "detector_at_0_8": 7,
+      "correct": 8,
+      "accuracy": 1.0,
+      "failures": []
+    },
+    "keyboard": {
+      "cases": 8,
+      "target_in_pool": 8,
+      "detector_at_0_25": 8,
+      "detector_at_0_8": 8,
+      "correct": 8,
+      "accuracy": 1.0,
+      "failures": []
+    }
+  },
+  "clean_controls": {
+    "sentences": 16,
+    "wrong_changes": 1
+  }
+}

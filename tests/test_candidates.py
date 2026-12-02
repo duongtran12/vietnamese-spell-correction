@@ -133,3 +133,14 @@ def test_fuzzy_index_finds_all_one_key_edits() -> None:
         expected.sort(key=lambda item: (item[1], -frequencies[item[0]], item[0]))
         assert index.lookup_fuzzy(typo, min_frequency=1) == expected
 
+
+def test_missing_letter_lookup_recovers_tone_and_letter_together() -> None:
+    index = CandidateGenerator(
+        {"thái": 40, "thời": 50, "tổn": 30, "thi": 200},
+        enable_typing_patterns=True,
+    ).typing_index
+    assert index is not None
+    assert "thái" in index.lookup_missing_letter("thi")
+    assert "tổn" in index.lookup_missing_letter("tn")
+    assert index.lookup_missing_letter("hạn") == []
+

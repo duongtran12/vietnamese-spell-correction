@@ -70,12 +70,26 @@ def test_typing_noise_rules_generate_reproducible_nonempty_errors() -> None:
         "telex": "tiếng",
         "late_w": "hưng",
         "plain_repeat": "đẹp",
+        "plain": "Đẹp",
+        "keyboard": "mình",
     }
     for operation, clean in examples.items():
         first = corrupt_token(clean, operation, random.Random(17))
         second = corrupt_token(clean, operation, random.Random(17))
         assert first == second
         assert first is not None and first != clean
+
+
+def test_plain_noise_preserves_case_and_keyboard_noise_uses_neighbor() -> None:
+    assert corrupt_token("Đẹp", "plain", random.Random(1)) == "Dep"
+    assert corrupt_token("MƯA", "plain", random.Random(1)) == "MUA"
+    assert corrupt_token("Tại", "telex", random.Random(1))[0].isupper()
+    assert corrupt_token("Nhằm", "late_w", random.Random(1))[0].isupper()
+    noisy = corrupt_token("mình", "keyboard", random.Random(1))
+    assert noisy is not None
+    differences = [(before, after) for before, after in zip("mình", noisy) if before != after]
+    assert len(differences) == 1
+    assert differences[0][0].isascii()
 
 
 def test_typing_noise_flows_into_aligned_training_record() -> None:

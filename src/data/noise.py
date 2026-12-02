@@ -38,7 +38,13 @@ def _build_diacritic_choices() -> dict[str, str]:
 DIACRITIC_CHOICES = _build_diacritic_choices()
 SUPPORTED_OPERATIONS = {
     "delete", "insert", "substitute", "transpose", "diacritic",
-    "repeat", "telex", "late_w", "plain_repeat",
+    "repeat", "telex", "late_w", "plain_repeat", "plain", "keyboard",
+}
+
+KEYBOARD_NEIGHBORS = {
+    key: row[max(0, index - 1):index] + row[index + 1:index + 2]
+    for row in ("qwertyuiop", "asdfghjkl", "zxcvbnm")
+    for index, key in enumerate(row)
 }
 
 
@@ -75,6 +81,23 @@ def _late_w_key(token: str) -> str | None:
     return None
 
 
+def _plain_with_case(token: str) -> str:
+    plain = diacritic_skeleton(token)
+    if token.isupper():
+        return plain.upper()
+    if token.istitle():
+        return plain.capitalize()
+    return plain
+
+
+def _typing_case(token: str, key: str) -> str:
+    if token.isupper():
+        return key.upper()
+    if token.istitle():
+        return key.capitalize()
+    return key
+
+
 def corrupt_token(token: str, operation: str, rng: random.Random) -> str | None:
     """Apply one general typo rule; return None when the rule does not fit."""
     if operation not in SUPPORTED_OPERATIONS:
@@ -86,14 +109,30 @@ def corrupt_token(token: str, operation: str, rng: random.Random) -> str | None:
         return token[: index + 1] + token[index] * rng.randint(2, 5) + token[index + 1 :]
     if operation == "telex":
         keys = sorted(key for key in telex_keys(token) if key.isascii() and key != token.casefold())
-        return rng.choice(keys) if keys else None
+        return _typing_case(token, rng.choice(keys)) if keys else None
     if operation == "late_w":
-        return _late_w_key(token)
+        key = _late_w_key(token)
+        return _typing_case(token, key) if key else None
     if operation == "plain_repeat":
-        plain = diacritic_skeleton(token)
-        if plain == token.casefold() or not plain.isascii():
+        plain = _plain_with_case(token)
+        if plain == token or not plain.isascii():
             return None
         return plain + plain[-1] * rng.randint(2, 5)
+    if operation == "plain":
+        plain = _plain_with_case(token)
+        return plain if plain != token else None
+    if operation == "keyboard":
+        positions = [
+            index for index, char in enumerate(token)
+            if char.casefold() in KEYBOARD_NEIGHBORS
+        ]
+        if not positions:
+            return None
+        index = rng.choice(positions)
+        replacement = rng.choice(KEYBOARD_NEIGHBORS[token[index].casefold()])
+        if token[index].isupper():
+            replacement = replacement.upper()
+        return token[:index] + replacement + token[index + 1:]
     if operation == "transpose" and not any(
         token[index] != token[index + 1] for index in range(len(token) - 1)
     ):
@@ -163,6 +202,12 @@ def _compatible_operations(token: str, operations: Sequence[str]) -> list[str]:
         compatible = [operation for operation in compatible if operation != "late_w"]
     if "plain_repeat" in compatible and diacritic_skeleton(token) == token.casefold():
         compatible = [operation for operation in compatible if operation != "plain_repeat"]
+    if "plain" in compatible and diacritic_skeleton(token) == token.casefold():
+        compatible = [operation for operation in compatible if operation != "plain"]
+    if "keyboard" in compatible and not any(
+        char.casefold() in KEYBOARD_NEIGHBORS for char in token
+    ):
+        compatible = [operation for operation in compatible if operation != "keyboard"]
     return compatible
 
 

@@ -18,13 +18,15 @@ from src.inference import SpellingCorrectionPipeline
 
 OPERATIONS = (
     "delete", "insert", "substitute", "transpose", "diacritic",
-    "repeat", "telex", "late_w", "plain_repeat",
+    "repeat", "telex", "late_w", "plain_repeat", "plain", "keyboard",
 )
 
 
 def _arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--validation", type=Path, required=True)
+    parser.add_argument("--validation", "--source", dest="source", type=Path, required=True)
+    parser.add_argument("--source-split", choices=("train", "validation"), default="validation")
+    parser.add_argument("--operations", nargs="+", choices=OPERATIONS, default=OPERATIONS)
     parser.add_argument("--detector", type=Path, required=True)
     parser.add_argument("--vocabulary", type=Path, required=True)
     parser.add_argument("--trigram", type=Path, required=True)
@@ -139,8 +141,8 @@ def main() -> None:
     args = _arguments()
     if args.per_operation < 1 or args.clean_controls < 1:
         raise ValueError("sample counts must be positive")
-    if "validation" not in args.validation.name.casefold():
-        raise ValueError("challenge source must be a validation split")
+    if args.source_split not in args.source.name.casefold():
+        raise ValueError("challenge source filename must match --source-split")
     with args.vocabulary.open(encoding="utf-8") as handle:
         frequencies = json.load(handle)["frequencies"]
     inference = _load_yaml(args.inference_config)
@@ -157,20 +159,20 @@ def main() -> None:
         short_token_max_distance=candidates["short_token_max_distance"],
         long_token_max_distance=candidates["long_token_max_distance"],
     )
-    source = read_jsonl(args.validation)
+    source = read_jsonl(args.source)
     metrics = {}
-    for operation_index, operation in enumerate(OPERATIONS):
+    for operation in args.operations:
         rows = _challenge_rows(
             source,
             frequencies,
             operation,
             count=args.per_operation,
             min_frequency=args.min_frequency,
-            seed=args.seed + operation_index * 1009,
+            seed=args.seed + OPERATIONS.index(operation) * 1009,
         )
         metrics[operation] = _audit_group(pipeline, rows)
         write_json(args.output, {
-            "split": "validation",
+            "split": args.source_split,
             "seed": args.seed,
             "per_operation": args.per_operation,
             "min_train_frequency": args.min_frequency,
@@ -189,7 +191,7 @@ def main() -> None:
         for row in controls
     )
     report = {
-        "split": "validation",
+        "split": args.source_split,
         "seed": args.seed,
         "per_operation": args.per_operation,
         "min_train_frequency": args.min_frequency,
