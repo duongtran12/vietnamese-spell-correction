@@ -130,9 +130,10 @@ class TypingPatternIndex:
                         by_key[key].add(word)
         self.by_key = by_key
         self.by_skeleton = by_skeleton
-        self.keys_by_length: dict[int, set[str]] = defaultdict(set)
+        self.keys_by_deletion: dict[str, set[str]] = defaultdict(set)
         for key in by_key:
-            self.keys_by_length[len(key)].add(key)
+            for index in range(len(key)):
+                self.keys_by_deletion[key[:index] + key[index + 1 :]].add(key)
         self._fuzzy_cache: dict[tuple[str, int, int, bool], list[tuple[str, int]]] = {}
 
     def lookup_fuzzy(
@@ -148,15 +149,24 @@ class TypingPatternIndex:
         query_keys = {key for variant in variants for key in telex_keys(variant)}
         distances: dict[str, int] = {}
         for query in query_keys:
-            for length in range(max(1, len(query) - 1), len(query) + 2):
-                for key in self.keys_by_length.get(length, ()):
-                    distance = damerau_levenshtein_distance(query, key)
-                    if distance > 1:
+            nearby = {query, *self.keys_by_deletion.get(query, ())}
+            for index in range(len(query)):
+                deleted = query[:index] + query[index + 1 :]
+                nearby.add(deleted)
+                nearby.update(self.keys_by_deletion.get(deleted, ()))
+                if index + 1 < len(query):
+                    nearby.add(
+                        query[:index] + query[index + 1] + query[index]
+                        + query[index + 2 :]
+                    )
+            for key in nearby & self.by_key.keys():
+                distance = damerau_levenshtein_distance(query, key)
+                if distance > 1:
+                    continue
+                for word in self.by_key[key]:
+                    if self.frequencies[word] < min_frequency or word.casefold() == folded:
                         continue
-                    for word in self.by_key[key]:
-                        if self.frequencies[word] < min_frequency or word.casefold() == folded:
-                            continue
-                        distances[word] = min(distance, distances.get(word, 2))
+                    distances[word] = min(distance, distances.get(word, 2))
         result = sorted(
             distances.items(), key=lambda item: (item[1], -self.frequencies[item[0]], item[0])
         )[:top_k]
@@ -182,5 +192,8 @@ class TypingPatternIndex:
                     for word in self.by_skeleton.get(variant, ()):
                         found.setdefault(word, "skeleton")
         found.pop(folded, None)
-        words = sorted(found, key=lambda word: (-self.frequencies[word], word))[:top_k]
+        # A directly collapsed word is stronger evidence than a high-frequency
+        # word sharing only the accentless skeleton.
+        priority = {"repeat": 0, "telex": 1, "skeleton": 2}
+        words = sorted(found, key=lambda word: (priority[found[word]], -self.frequencies[word], word))[:top_k]
         return [(word, found[word]) for word in words]

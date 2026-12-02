@@ -1,7 +1,8 @@
 import pytest
 
 from src.correction.candidates import CandidateGenerator, build_training_dictionary
-from src.correction.typing_patterns import noisy_telex_variants
+from src.correction.typing_patterns import collapse_runs, noisy_telex_variants, telex_keys
+from src.correction.edit_distance import damerau_levenshtein_distance
 
 
 def test_training_dictionary_counts_only_alphabetic_tokens() -> None:
@@ -100,4 +101,35 @@ def test_fuzzy_typing_lookup_handles_mixed_unicode_and_key_edits() -> None:
 def test_noisy_telex_variants_keep_a_single_tone_and_move_late_w() -> None:
     assert "tuwngf" in noisy_telex_variants("tunwgfjfgg")
     assert "ngawms" in noisy_telex_variants("ngamwss")
+
+
+def test_direct_repeat_is_kept_ahead_of_more_frequent_skeleton_words() -> None:
+    generator = CandidateGenerator(
+        {"nha": 24, "nhà": 2000, "nhã": 50}, enable_typing_patterns=True,
+    )
+    index = generator.typing_index
+    assert index is not None
+    assert index.lookup("nhaaa", top_k=1) == [("nha", "repeat")]
+
+
+def test_fuzzy_index_finds_all_one_key_edits() -> None:
+    frequencies = {"đẹp": 30, "đi": 40, "học": 25, "trời": 50, "mưa": 20}
+    index = CandidateGenerator(frequencies, enable_typing_patterns=True).typing_index
+    assert index is not None
+    for typo in ("ddeppj", "did", "hocjcc", "troiwff", "muawa"):
+        queries = {
+            key for variant in {typo, *collapse_runs(typo)}
+            for key in telex_keys(variant)
+        }
+        expected = []
+        for word in frequencies:
+            distances = [
+                damerau_levenshtein_distance(query, key)
+                for query in queries for key in telex_keys(word)
+            ]
+            best = min(distances)
+            if best <= 1:
+                expected.append((word, best))
+        expected.sort(key=lambda item: (item[1], -frequencies[item[0]], item[0]))
+        assert index.lookup_fuzzy(typo, min_frequency=1) == expected
 

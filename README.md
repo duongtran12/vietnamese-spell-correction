@@ -935,6 +935,29 @@ rộng phục vụ lỗi gõ rất nặng, vốn hiếm trong hai tập validati
 chứng minh cải thiện độ chính xác chung. Các báo cáo nằm trong
 `reports/noisy-telex-*.json`. Tập test cuối vẫn chưa dùng.
 
+### Mốc 13e — Xử lý chuỗi nhiều từ gõ lỗi liên tiếp
+
+Sau lượt sửa đầu, hệ thống xem lại các token ASCII còn lỗi gõ Telex hoặc lặp
+phím. Lượt này dùng các từ lân cận đã được sửa để xếp hạng ứng viên; từ tạo
+được chỉ bằng bỏ phím lặp được ưu tiên hơn ứng viên chỉ giống phần không dấu.
+Chỉ áp dụng thay thế khi có độ tin cậy và khoảng cách điểm đủ lớn. Tìm kiếm
+Telex gần đúng được lập chỉ mục theo phím xóa một ký tự để tránh quét toàn bộ
+từ điển cho mỗi lỗi.
+
+Ba câu thử mới cho thấy `hayyyy → hay`, `tieueu → tiêu`, `muawa → mưa`,
+`ratas → rất`, `lonwsn → lớn`, `nhaa/nhaaa → nha` và `ddoass → đó` khi ngữ
+cảnh hỗ trợ. Chuỗi `ddoaoo` vẫn được giữ nguyên vì thiếu tín hiệu dấu và
+không có ứng viên đủ chắc chắn. Đây là cơ chế chung cho kiểu lỗi, không phải
+danh sách sửa cố định theo các câu trong ảnh.
+
+Trên cùng mẫu **200 câu VSEC validation** (seed 73), Correction F1 giữ ở
+**68,92%**, độ đúng cả câu **56,0%**, tỷ lệ sửa nhầm **0,28%**. Trên mẫu
+**200 câu Wikipedia validation** (seed 73), F1 giữ ở **69,84%**, độ đúng cả
+câu **67,0%**, tỷ lệ sửa nhầm **0,65%**. Các báo cáo mới nằm trong
+`reports/noisy-telex-iterative-*.json`. Bước này cải thiện các ví dụ gõ lỗi
+nặng nhưng chưa làm tăng điểm trên hai mẫu validation; toàn bộ VSEC và tập
+test cuối chưa được đánh giá lại cho phiên bản này.
+
 ### Mốc 14 — Baseline và ablation study
 
 Đã chạy các ablation trên validation dedup, không sử dụng test:

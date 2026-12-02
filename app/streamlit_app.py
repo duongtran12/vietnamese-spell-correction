@@ -39,8 +39,8 @@ BASE_REPORT = ROOT / "reports/viwiki-20261101-expanded-2000-end-to-end-validatio
 ADAPTED_REPORT = ROOT / "reports/rare-token-rescue-validation-sample.json"
 MIXED_VSEC_REPORT = ROOT / "reports/typing-patterns-vsec-validation.json"
 MIXED_WIKI_REPORT = ROOT / "reports/typing-patterns-wiki-validation-sample.json"
-TYPING_VSEC_REPORT = ROOT / "reports/noisy-telex-vsec-full-validation.json"
-TYPING_WIKI_REPORT = ROOT / "reports/noisy-telex-wiki-validation-sample.json"
+TYPING_VSEC_REPORT = ROOT / "reports/noisy-telex-iterative-vsec-validation-sample.json"
+TYPING_WIKI_REPORT = ROOT / "reports/noisy-telex-iterative-wiki-validation-sample.json"
 DEFAULT_EXAMPLE = "Hộm nay tôi đi hộc xử lý ngôn ngử tự nhiên."
 
 
@@ -147,8 +147,8 @@ def _model_info() -> None:
             first.metric("F1 lỗi gõ thật", f"{vsec['correction']['f1']:.2%}")
             second.metric("F1 Wikipedia", f"{wiki['correction']['f1']:.2%}")
             st.caption(
-                "VSEC: 810 câu validation. Wikipedia: mẫu 200 câu validation "
-                "(seed 73). Chưa dùng tập test cuối."
+                "Mỗi nguồn: mẫu 200 câu validation (seed 73). "
+                "Chưa dùng tập test cuối."
             )
         elif (
             DEFAULT_DETECTOR == ADAPTED_DETECTOR

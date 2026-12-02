@@ -627,6 +627,153 @@ class SpellingCorrectionPipeline:
                     rank_margin=float(current_distance - best_distance),
                     changed=True,
                 ))
+        # After the first pass, nearby errors may have been repaired. Revisit
+        # remaining noisy Telex words with that improved context. An exact
+        # collapsed key is preferred; one-key alternatives need a clear margin.
+        if typing_index is not None and self.enable_telex_shape_recheck:
+            for _ in range(2):
+                changed_in_pass = False
+                for token_index, original_token in enumerate(original_tokens):
+                    folded = original_token.casefold()
+                    looks_like_noisy_keys = (
+                        original_token.isascii()
+                        and (
+                            has_long_repeat(folded)
+                            or "w" in folded
+                            or "dd" in folded
+                            or any(shape in folded for shape in ("aa", "ee", "oo"))
+                            or (folded and folded[-1] in "sfrxj")
+                            or any(
+                                folded[i : i + 2] == folded[i + 2 : i + 4]
+                                for i in range(len(folded) - 3)
+                            )
+                        )
+                    )
+                    if (
+                        corrected_tokens[token_index] != original_token
+                        or probabilities[token_index] < 0.5
+                        or not original_token.isalpha()
+                        or not looks_like_noisy_keys
+                        or self.candidate_generator.frequencies.get(original_token.casefold(), 0) > 0
+                    ):
+                        continue
+                    exact = typing_index.lookup(original_token, top_k=self.candidate_pool_size)
+                    fuzzy = typing_index.lookup_fuzzy(
+                        original_token, top_k=self.candidate_pool_size,
+                        min_frequency=10, aggressive=True,
+                    )
+                    if not exact and not fuzzy:
+                        continue
+                    candidates = self._candidate_pool(original_token)
+                    seen = {candidate.token for candidate in candidates}
+                    for word, key_distance in fuzzy:
+                        if word in seen or (not original_token.istitle() and word != word.lower()):
+                            continue
+                        frequency = self.candidate_generator.frequencies[word]
+                        candidates.append(Candidate(
+                            token=word, distance=key_distance, frequency=frequency,
+                            edit_score=-key_distance / max(len(word), len(original_token)),
+                            frequency_score=math.log1p(frequency),
+                            typing_bonus=(2.0 if key_distance == 0 else 0.4) + (
+                                2.0 if "w" in original_token.casefold()
+                                and any("w" in key for key in telex_keys(word)) else 0.0
+                            ),
+                            typing_kind="fuzzy_telex",
+                        ))
+                    ranked = self.ranker.rank(corrected_tokens, token_index, candidates, top_k=len(candidates))
+                    if len(ranked) < 2 or ranked[0].token == original_token:
+                        continue
+                    best = ranked[0]
+                    original_rank = next((item for item in ranked if item.token == original_token), None)
+                    if original_rank is None:
+                        continue
+                    margin = best.total_score - ranked[1].total_score
+                    raw_has_w = "w" in original_token.casefold()
+                    shape_match = (
+                        raw_has_w
+                        and any("w" in key for key in telex_keys(best.token))
+                        and not any("w" in key for key in telex_keys(ranked[1].token))
+                        and best.total_score - original_rank.total_score >= 0.5
+                    )
+                    context_pair = (
+                        token_index > 0
+                        and self.ranker.language_model.bigram_counts[
+                            (corrected_tokens[token_index - 1], best.token)
+                        ] >= 2
+                    )
+                    rare_runner = (
+                        ranked[1].token != original_token
+                        and ranked[1].frequency < 10
+                        and best.frequency >= self.rare_candidate_min_frequency
+                        and margin >= 0.4
+                    )
+                    if (
+                        best.typing_kind not in {"repeat", "telex", "fuzzy_telex"}
+                        or best.frequency < 10
+                        or (best.total_score - original_rank.total_score < 1.0 and not shape_match)
+                        or (margin < 0.5 and not context_pair and not shape_match and not rare_runner)
+                        or (best.typing_kind == "fuzzy_telex" and best.distance > 0 and margin < 1.0 and not context_pair and not shape_match and not rare_runner)
+                    ):
+                        continue
+                    applied = _restore_case_pattern(original_token, best.token)
+                    corrected_tokens[token_index] = applied
+                    decisions = [decision for decision in decisions if decision.token_index != token_index]
+                    decisions.append(TokenDecision(
+                        token_index=token_index, original_token=original_token,
+                        detector_confidence=float(probabilities[token_index]),
+                        suggestions=tuple(self._display_suggestions(original_token, ranked)),
+                        applied_token=applied, rank_margin=margin, changed=True,
+                    ))
+                    changed_in_pass = True
+                if not changed_in_pass:
+                    break
+            # If the first pass chose a merely similar word, prefer a word
+            # obtained by only collapsing repeated keys when it remains
+            # plausible in the repaired sentence.
+            for token_index, original_token in enumerate(original_tokens):
+                current = corrected_tokens[token_index]
+                if (
+                    self.candidate_generator.frequencies.get(original_token.casefold(), 0) > 0
+                    or not any(a == b for a, b in zip(original_token, original_token[1:]))
+                    or not original_token.isascii()
+                ):
+                    continue
+                direct = typing_index.lookup(original_token, top_k=50)
+                if any(word == current.casefold() and kind in {"repeat", "telex"} for word, kind in direct):
+                    continue
+                repeats = [
+                    word for word, kind in direct
+                    if kind == "repeat" and self.candidate_generator.frequencies[word] >= 20
+                    and (original_token.istitle() or word == word.lower())
+                ]
+                if len(repeats) != 1:
+                    continue
+                word = repeats[0]
+                language_model = self.ranker.language_model
+                if (
+                    language_model.replacement_log_probability(corrected_tokens, token_index, word)
+                    - language_model.replacement_log_probability(corrected_tokens, token_index, current) < -7.0
+                ):
+                    continue
+                applied = _restore_case_pattern(original_token, word)
+                corrected_tokens[token_index] = applied
+                frequency = self.candidate_generator.frequencies[word]
+                pool = self._candidate_pool(original_token)
+                if word not in {candidate.token for candidate in pool}:
+                    pool.append(Candidate(
+                        token=word, distance=1, frequency=frequency,
+                        edit_score=-1 / len(original_token),
+                        frequency_score=math.log1p(frequency),
+                        typing_bonus=3.0, typing_kind="repeat",
+                    ))
+                ranked = self.ranker.rank(corrected_tokens, token_index, pool, top_k=len(pool))
+                decisions = [decision for decision in decisions if decision.token_index != token_index]
+                decisions.append(TokenDecision(
+                    token_index=token_index, original_token=original_token,
+                    detector_confidence=float(probabilities[token_index]),
+                    suggestions=tuple(self._display_suggestions(original_token, ranked)),
+                    applied_token=applied, rank_margin=None, changed=True,
+                ))
         decisions.sort(key=lambda decision: decision.token_index)
 
         return CorrectionResult(
