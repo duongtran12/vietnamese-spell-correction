@@ -96,6 +96,25 @@ def relocate_trailing_w(key: str) -> set[str]:
     }
 
 
+def noisy_telex_variants(token: str) -> set[str]:
+    """Collapse repeated keys, discard duplicate tone keys, and move a late w."""
+    variants = {token, *collapse_runs(token)}
+    for variant in tuple(variants):
+        first_vowel = next((i for i, char in enumerate(variant) if char in "aeiouy"), len(variant))
+        tones = [(i, char) for i, char in enumerate(variant) if i > first_vowel and char in "sfrxj"]
+        if len(tones) > 1:
+            stem = "".join(char for i, char in enumerate(variant) if i not in {pos for pos, _ in tones})
+            for tone in {char for _, char in tones}:
+                simplified = stem + tone
+                variants.update({simplified, *collapse_runs(simplified)})
+    for variant in tuple(variants):
+        for index, char in enumerate(variant):
+            if char == "w" and index > 1:
+                swapped = variant[: index - 1] + "w" + variant[index - 1] + variant[index + 1 :]
+                variants.add(swapped)
+    return variants
+
+
 class TypingPatternIndex:
     """Index only words observed in training; no hand-written corrections."""
 
@@ -114,17 +133,18 @@ class TypingPatternIndex:
         self.keys_by_length: dict[int, set[str]] = defaultdict(set)
         for key in by_key:
             self.keys_by_length[len(key)].add(key)
-        self._fuzzy_cache: dict[tuple[str, int, int], list[tuple[str, int]]] = {}
+        self._fuzzy_cache: dict[tuple[str, int, int, bool], list[tuple[str, int]]] = {}
 
     def lookup_fuzzy(
-        self, token: str, *, top_k: int = 20, min_frequency: int = 20
+        self, token: str, *, top_k: int = 20, min_frequency: int = 20,
+        aggressive: bool = False,
     ) -> list[tuple[str, int]]:
         """Find train words within one keystroke of a collapsed Telex key."""
-        cache_key = (token, top_k, min_frequency)
+        cache_key = (token, top_k, min_frequency, aggressive)
         if cache_key in self._fuzzy_cache:
             return self._fuzzy_cache[cache_key]
         folded = token.casefold()
-        variants = {folded, *collapse_runs(folded)}
+        variants = noisy_telex_variants(folded) if aggressive else {folded, *collapse_runs(folded)}
         query_keys = {key for variant in variants for key in telex_keys(variant)}
         distances: dict[str, int] = {}
         for query in query_keys:

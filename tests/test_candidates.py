@@ -1,6 +1,7 @@
 import pytest
 
 from src.correction.candidates import CandidateGenerator, build_training_dictionary
+from src.correction.typing_patterns import noisy_telex_variants
 
 
 def test_training_dictionary_counts_only_alphabetic_tokens() -> None:
@@ -94,4 +95,9 @@ def test_fuzzy_typing_lookup_handles_mixed_unicode_and_key_edits() -> None:
     assert ("học", 1) in index.lookup_fuzzy("hocjcc")
     assert ("đẹp", 0) in index.lookup_fuzzy("đeppj")
     assert all(word != "hiếm" for word, _ in index.lookup_fuzzy("hieems"))
+
+
+def test_noisy_telex_variants_keep_a_single_tone_and_move_late_w() -> None:
+    assert "tuwngf" in noisy_telex_variants("tunwgfjfgg")
+    assert "ngawms" in noisy_telex_variants("ngamwss")
 

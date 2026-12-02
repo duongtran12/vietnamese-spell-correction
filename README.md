@@ -917,6 +917,24 @@ Các báo cáo nằm trong `reports/fuzzy-typing-*.json`; có thể tắt bướ
 cách bỏ `fuzzy_typing_context_margin` khỏi
 `configs/inference_vsec_adapted.yaml`.
 
+### Mốc 13d — Lỗi Telex nhiều phím và ngữ cảnh hai từ
+
+Bổ sung rút gọn nhiều phím dấu bị gõ lặp, thử dịch phím `w` lệch vị trí và
+giữ cặp nguyên âm `aa/ee/oo` khi so ứng viên. Khi hai token liền nhau đều
+nhiễu, hệ thống chấm cả cặp bằng trigram đã học từ train, thay vì quyết định
+từng token trước khi token kế bên được sửa. Nhờ vậy các câu thử như
+`tunwgfjfgg → từng`, `ngamwss → ngắm` và `homo nayyy → hôm nay` được xử lý
+không cần bảng thay thế cho các từ này. Cả ba câu trong ảnh đã được chạy lại;
+quy tắc giữ `aa/ee/oo` cũng giúp phân biệt `dậy/dạy` và `tôi/tới` trong các
+chuỗi phím bị lặp.
+
+Trên **810 câu VSEC validation**, F1 sửa lỗi giữ ở **65,94%**, độ đúng cả câu
+**50,62%**, tỷ lệ sửa nhầm **0,38%**. Trên mẫu **200 câu Wikipedia validation**
+(seed 73), F1 **70,12% → 69,84%**, tỷ lệ sửa nhầm **0,63% → 0,65%**. Phần mở
+rộng phục vụ lỗi gõ rất nặng, vốn hiếm trong hai tập validation này; nó chưa
+chứng minh cải thiện độ chính xác chung. Các báo cáo nằm trong
+`reports/noisy-telex-*.json`. Tập test cuối vẫn chưa dùng.
+
 ### Mốc 14 — Baseline và ablation study
 
 Đã chạy các ablation trên validation dedup, không sử dụng test:

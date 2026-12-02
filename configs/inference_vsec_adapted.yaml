@@ -10,6 +10,7 @@ rare_candidate_min_frequency: 20
 typing_recheck_rank_margin: 1.8
 known_word_context_margin: 2.2
 fuzzy_typing_context_margin: 1.5
+enable_telex_shape_recheck: true
 candidate_pool_size: 20
 top_k_suggestions: 3
 enable_typing_patterns: true
