@@ -1,7 +1,10 @@
 import pytest
 
 from src.correction.candidates import CandidateGenerator, build_training_dictionary
-from src.correction.typing_patterns import collapse_runs, noisy_telex_variants, telex_keys
+from src.correction.typing_patterns import (
+    collapse_runs, compatible_telex_prefix, is_adjacent_transposition,
+    noisy_telex_variants, telex_keys,
+)
 from src.correction.edit_distance import damerau_levenshtein_distance
 
 
@@ -132,6 +135,14 @@ def test_fuzzy_index_finds_all_one_key_edits() -> None:
                 expected.append((word, best))
         expected.sort(key=lambda item: (item[1], -frequencies[item[0]], item[0]))
         assert index.lookup_fuzzy(typo, min_frequency=1) == expected
+
+
+def test_telex_key_shape_distinguishes_transposition_and_leading_dd() -> None:
+    assert is_adjacent_transposition("cana", "caan")
+    assert not is_adjacent_transposition("cana", "cans")
+    assert compatible_telex_prefix("ddoass", "đó")
+    assert not compatible_telex_prefix("ddoass", "hóa")
+    assert compatible_telex_prefix("hoas", "hóa")
 
 
 def test_missing_letter_lookup_recovers_tone_and_letter_together() -> None:

@@ -988,6 +988,28 @@ một từ có dấu đã được ngữ cảnh chọn đúng, ví dụ `Sangggg
 Các phép đo đều trên validation hoặc train, không phải kết quả test cuối.
 Báo cáo nằm trong `reports/auto-typo-*-20261202.json`.
 
+### Mốc 13g — Sửa thêm lỗi gõ Telex hỗn hợp
+
+Vòng xem lại ứng viên nay dùng cả từ bên trái lẫn bên phải khi câu có nhiều lỗi
+liền nhau. Với từ trộn dấu Unicode và phím Telex như `rôiff`, hệ thống so
+khóa Telex của đầu vào với khóa của ứng viên để nhận ra `rồi`. Khi chuỗi bắt
+đầu bằng `dd`, ứng viên phải bắt đầu bằng `đ`, tránh chọn nhầm một từ khác
+như `hóa` cho `ddoass`. Việc gõ đảo hai phím liền nhau được tính là một dạng
+lỗi riêng khi chấm ứng viên. Từ hiếm vẫn có thể vào vòng xét nếu không có
+ứng viên tần suất cao, nhưng phải vượt qua điều kiện về điểm ngữ cảnh.
+
+Ví dụ đã kiểm tra: `coo aasys borr tooiiii ddi maatssss rôiff` →
+`cô ấy bỏ tôi đi mất rồi`; `cuoonsns sachs nayfyf ratas hayy ddoass nhaa` →
+`cuốn sách này rất hay đó nha`. Những từ có nhiều cách hiểu và thiếu bằng
+chứng ngữ cảnh, như `cana`, có thể vẫn được giữ nguyên để tránh sửa sai.
+
+Trên mẫu 200 câu VSEC validation (seed 73), Correction F1 giữ **69,06%**,
+độ đúng cả câu **56,5%**, tỷ lệ sửa nhầm **0,28%**. Đây là kết quả validation,
+không phải test cuối; báo cáo ở `reports/typo-context-vsec-sample-20261203.json`.
+Trên mẫu 200 câu Wikipedia validation cùng seed, Correction F1 giữ **70,12%**,
+độ đúng cả câu **67,5%**, tỷ lệ sửa nhầm **0,63%**; báo cáo ở
+`reports/typo-context-wiki-sample-20261203.json`.
+
 Chạy lại bộ lỗi validation (cần các artifact cục bộ như phần hướng dẫn demo):
 
 ```bash

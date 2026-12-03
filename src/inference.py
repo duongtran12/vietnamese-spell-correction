@@ -13,7 +13,12 @@ import torch
 
 from src.correction.candidates import Candidate, CandidateGenerator
 from src.correction.ranker import CandidateRanker, RankedCandidate
-from src.correction.typing_patterns import has_long_repeat, telex_keys
+from src.correction.typing_patterns import (
+    compatible_telex_prefix,
+    has_long_repeat,
+    is_adjacent_transposition,
+    telex_keys,
+)
 from src.data.normalize import TokenSpan, normalize_text, tokenize_with_spans
 from src.models.bilstm_detector import BiLSTMDetector, BiLSTMDetectorConfig
 from src.models.trigram_lm import TrigramLanguageModel
@@ -528,20 +533,36 @@ class SpellingCorrectionPipeline:
                         min_frequency=10,
                         aggressive=True,
                     )
+                if not fuzzy and original_frequency == 0 and confidence >= 0.25:
+                    fuzzy = typing_index.lookup_fuzzy(
+                        original_token,
+                        top_k=self.candidate_pool_size,
+                        min_frequency=10,
+                    )
                 if not fuzzy:
                     continue
                 candidates = [Candidate(original_token, 0, original_frequency, 0.0, math.log1p(original_frequency))]
                 for word, key_distance in fuzzy:
-                    if not original_token.istitle() and word != word.lower():
+                    if (
+                        (not original_token.istitle() and word != word.lower())
+                        or not compatible_telex_prefix(original_token, word)
+                    ):
                         continue
                     frequency = self.candidate_generator.frequencies[word]
+                    transposed_key = key_distance == 1 and any(
+                        is_adjacent_transposition(original_token.casefold(), key)
+                        for key in telex_keys(word)
+                    )
                     candidates.append(Candidate(
                         token=word,
                         distance=key_distance,
                         frequency=frequency,
                         edit_score=-key_distance / max(len(original_token), len(word)),
                         frequency_score=math.log1p(frequency),
-                        typing_bonus=(4.0 if aggressive else 1.0) if key_distance == 0 else 0.4,
+                        typing_bonus=(
+                            (4.0 if aggressive or not original_token.isascii() else 1.0)
+                            if key_distance == 0 else 0.4 + (2.0 if transposed_key else 0.0)
+                        ),
                         typing_kind="fuzzy_telex",
                     ))
                 ranked = self.ranker.rank(corrected_tokens, token_index, candidates, top_k=len(candidates))
@@ -565,13 +586,14 @@ class SpellingCorrectionPipeline:
                     and max(bigrams[(before, best.token)], bigrams[(best.token, after)]) >= 2
                 )
                 exact_noisy_key = (
-                    aggressive
+                    (aggressive or (not original_token.isascii() and confidence >= 0.8))
                     and best.distance == 0
                     and best.frequency >= 10
                     and context_gain >= 0
                     and min(
-                        self.candidate_generator.distance_function(original_token.casefold(), key)
-                        for key in telex_keys(best.token)
+                        self.candidate_generator.distance_function(source_key, target_key)
+                        for source_key in telex_keys(original_token)
+                        for target_key in telex_keys(best.token)
                     ) <= 2
                 )
                 if original_has_context or margin < 0.2 or not (supported_context or exact_noisy_key):
@@ -756,14 +778,24 @@ class SpellingCorrectionPipeline:
                     candidates = self._candidate_pool(original_token)
                     seen = {candidate.token for candidate in candidates}
                     for word, key_distance in fuzzy:
-                        if word in seen or (not original_token.istitle() and word != word.lower()):
+                        if (
+                            word in seen
+                            or (not original_token.istitle() and word != word.lower())
+                            or not compatible_telex_prefix(original_token, word)
+                        ):
                             continue
                         frequency = self.candidate_generator.frequencies[word]
+                        transposed_key = key_distance == 1 and any(
+                            is_adjacent_transposition(original_token.casefold(), key)
+                            for key in telex_keys(word)
+                        )
                         candidates.append(Candidate(
                             token=word, distance=key_distance, frequency=frequency,
                             edit_score=-key_distance / max(len(word), len(original_token)),
                             frequency_score=math.log1p(frequency),
                             typing_bonus=(2.0 if key_distance == 0 else 0.4) + (
+                                2.0 if transposed_key else 0.0
+                            ) + (
                                 2.0 if "w" in original_token.casefold()
                                 and any("w" in key for key in telex_keys(word)) else 0.0
                             ),
@@ -784,12 +816,12 @@ class SpellingCorrectionPipeline:
                         and not any("w" in key for key in telex_keys(ranked[1].token))
                         and best.total_score - original_rank.total_score >= 0.5
                     )
-                    context_pair = (
-                        token_index > 0
-                        and self.ranker.language_model.bigram_counts[
-                            (corrected_tokens[token_index - 1], best.token)
-                        ] >= 2
-                    )
+                    before = corrected_tokens[token_index - 1] if token_index else "<s>"
+                    after = corrected_tokens[token_index + 1] if token_index + 1 < len(tokens) else "</s>"
+                    bigrams = self.ranker.language_model.bigram_counts
+                    context_pair = max(
+                        bigrams[(before, best.token)], bigrams[(best.token, after)]
+                    ) >= 2
                     rare_runner = (
                         ranked[1].token != original_token
                         and ranked[1].frequency < 10

@@ -82,6 +82,21 @@ def has_long_repeat(token: str) -> bool:
     )
 
 
+def is_adjacent_transposition(source: str, target: str) -> bool:
+    """Whether two keystrokes were exchanged, without a substitution."""
+    return len(source) == len(target) and any(
+        source[:index] + source[index + 1] + source[index]
+        + source[index + 2 :] == target
+        for index in range(len(source) - 1)
+        if source[index] != source[index + 1]
+    )
+
+
+def compatible_telex_prefix(raw: str, word: str) -> bool:
+    """A leading dd is a strong signal for the Vietnamese letter đ."""
+    return not raw.casefold().startswith("dd") or word.casefold().startswith("đ")
+
+
 def relocate_trailing_w(key: str) -> set[str]:
     """Accept w typed after a syllable rather than immediately after its vowel."""
     tone = key[-1] if key and key[-1] in _TONES.values() else ""
